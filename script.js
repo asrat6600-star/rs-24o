@@ -24,9 +24,19 @@ const commentForm = document.querySelector("#comment-form");
 const commentInput = document.querySelector("#comment-input");
 const commentCount = document.querySelector("#comment-count");
 const commentSubmit = document.querySelector("#comment-submit");
+const adminToggle = document.querySelector("#admin-toggle");
+const adminDialog = document.querySelector("#admin-dialog");
+const adminClose = document.querySelector("#admin-close");
+const adminLoginForm = document.querySelector("#admin-login-form");
+const adminPasswordInput = document.querySelector("#admin-password");
+const adminLoginSubmit = document.querySelector("#admin-login-submit");
+const adminStatus = document.querySelector("#admin-status");
+const adminLock = document.querySelector("#admin-lock");
 
 let activeMember = null;
 let commentsRequestId = 0;
+let currentComments = [];
+let adminPassword = null;
 
 function getSupabaseConfig() {
   const config = window.RS24O_SUPABASE_CONFIG;
@@ -64,6 +74,11 @@ function setCommentStatus(message, state = "") {
   commentStatus.className = `comment-status${state ? ` ${state}` : ""}`;
 }
 
+function setAdminStatus(message, state = "") {
+  adminStatus.textContent = message;
+  adminStatus.className = `comment-status${state ? ` ${state}` : ""}`;
+}
+
 function getSupabaseErrorMessage(error) {
   const code = String(error?.code || "");
   const message = String(error?.message || "").toLowerCase();
@@ -76,7 +91,72 @@ function getSupabaseErrorMessage(error) {
   return "Supabase-ке қосылмады. Project URL мен интернет байланысын тексеріңіз.";
 }
 
+function getAdminErrorMessage(error) {
+  const code = String(error?.code || "");
+  if (code === "42501") return "Құпиясөз қате немесе уақытша бұғатталған.";
+  if (code === "22023") return "Пікір мәтіні 1–400 таңба болуы керек.";
+  if (code === "P0002") return "Пікір табылмады. Тізімді жаңартып көріңіз.";
+  if (code === "PGRST202" || code === "42883") {
+    return "Әкімші функциялары табылмады. Supabase-тағы жаңартылған SQL сұрауын орындаңыз.";
+  }
+  return "Әкімші әрекеті орындалмады. Интернет байланысын тексеріп, қайталап көріңіз.";
+}
+
+async function updateComment(comment, member) {
+  const replacement = window.prompt("Пікірді өзгерту:", comment.text);
+  if (replacement === null) return;
+  const text = replacement.trim();
+  if (text.length === 0 || text.length > 400) {
+    setAdminStatus("Пікір мәтіні 1–400 таңба болуы керек.", "error");
+    return;
+  }
+
+  try {
+    const client = await getSupabaseClient();
+    if (!client || !adminPassword) return;
+    const { data, error } = await client.rpc("admin_update_comment", {
+      candidate: adminPassword,
+      target_id: comment.id,
+      replacement: text,
+    });
+    if (error) throw error;
+    if (data !== true) {
+      closeAdminSession("Құпиясөз жарамсыз немесе уақытша бұғатталған.", "error");
+      return;
+    }
+    setAdminStatus("Пікір өзгертілді.", "loaded");
+    if (activeMember === member) await loadComments(member);
+  } catch (error) {
+    console.error("Could not update comment.", error);
+    setAdminStatus(getAdminErrorMessage(error), "error");
+  }
+}
+
+async function deleteComment(comment, member) {
+  if (!window.confirm("Бұл пікірді өшіргің келе ме?")) return;
+
+  try {
+    const client = await getSupabaseClient();
+    if (!client || !adminPassword) return;
+    const { data, error } = await client.rpc("admin_delete_comment", {
+      candidate: adminPassword,
+      target_id: comment.id,
+    });
+    if (error) throw error;
+    if (data !== true) {
+      closeAdminSession("Құпиясөз жарамсыз немесе уақытша бұғатталған.", "error");
+      return;
+    }
+    setAdminStatus("Пікір өшірілді.", "loaded");
+    if (activeMember === member) await loadComments(member);
+  } catch (error) {
+    console.error("Could not delete comment.", error);
+    setAdminStatus(getAdminErrorMessage(error), "error");
+  }
+}
+
 function renderComments(comments) {
+  currentComments = comments;
   commentList.replaceChildren();
   if (comments.length === 0) {
     setCommentStatus("Әзірге пікір жоқ. Бірінші болып пікір қалдыр!", "empty");
@@ -113,12 +193,30 @@ function renderComments(comments) {
     body.textContent = comment.text;
     header.append(author, time);
     item.append(header, body);
+    if (adminPassword && activeMember) {
+      const member = activeMember;
+      const actions = document.createElement("div");
+      actions.className = "comment-admin-actions";
+      const editButton = document.createElement("button");
+      editButton.className = "comment-admin-action";
+      editButton.type = "button";
+      editButton.textContent = "Өзгерту";
+      editButton.addEventListener("click", () => void updateComment(comment, member));
+      const deleteButton = document.createElement("button");
+      deleteButton.className = "comment-admin-action delete";
+      deleteButton.type = "button";
+      deleteButton.textContent = "Өшіру";
+      deleteButton.addEventListener("click", () => void deleteComment(comment, member));
+      actions.append(editButton, deleteButton);
+      item.append(actions);
+    }
     commentList.append(item);
   });
 }
 
 async function loadComments(member) {
   const requestId = ++commentsRequestId;
+  currentComments = [];
   commentList.replaceChildren();
   commentForm.hidden = true;
 
@@ -135,13 +233,14 @@ async function loadComments(member) {
     if (!client) return;
     const { data: rows, error } = await client
       .from("member_comments")
-      .select("body, created_at")
+      .select("id, body, created_at")
       .eq("member_id", member.id)
       .order("created_at", { ascending: false })
       .limit(100);
     if (error) throw error;
     if (requestId !== commentsRequestId) return;
     const comments = rows.map((row) => ({
+      id: row.id,
       text: row.body,
       createdAt: new Date(row.created_at),
     }));
@@ -242,3 +341,79 @@ dialog.querySelector(".dialog-close").addEventListener("click", () => dialog.clo
 dialog.addEventListener("click", (event) => {
   if (event.target === dialog) dialog.close();
 });
+
+adminToggle.addEventListener("click", () => {
+  if (adminPassword) {
+    adminPasswordInput.value = "";
+    adminLoginForm.hidden = true;
+    adminLock.hidden = false;
+    setAdminStatus("Әкімші режимі қосулы.");
+  } else {
+    adminLoginForm.hidden = false;
+    adminLock.hidden = true;
+    adminPasswordInput.value = "";
+    setAdminStatus("");
+  }
+  adminDialog.showModal();
+  if (!adminPassword) adminPasswordInput.focus();
+});
+
+adminClose.addEventListener("click", () => adminDialog.close());
+adminDialog.addEventListener("click", (event) => {
+  if (event.target === adminDialog) adminDialog.close();
+});
+
+adminLoginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const candidate = adminPasswordInput.value;
+  if (candidate.length < 16 || candidate.length > 128) {
+    setAdminStatus("Құпиясөз 16–128 таңба аралығында болуы керек.", "error");
+    return;
+  }
+
+  adminLoginSubmit.disabled = true;
+  setAdminStatus("Құпиясөз тексеріліп жатыр...", "loading");
+  try {
+    const client = await getSupabaseClient();
+    if (!client) {
+      setAdminStatus("Supabase баптауы табылмады.", "error");
+      return;
+    }
+    const { data, error } = await client.rpc("verify_admin_password", {
+      candidate,
+    });
+    if (error) throw error;
+    if (data !== true) {
+      setAdminStatus("Құпиясөз қате немесе уақытша бұғатталған.", "error");
+      adminPasswordInput.value = "";
+      adminPasswordInput.focus();
+      return;
+    }
+
+    adminPassword = candidate;
+    adminPasswordInput.value = "";
+    adminLoginForm.hidden = true;
+    adminLock.hidden = false;
+    setAdminStatus("Әкімші режимі қосылды.");
+    renderComments(currentComments);
+  } catch (error) {
+    console.error("Could not authenticate admin.", error);
+    setAdminStatus(getAdminErrorMessage(error), "error");
+  } finally {
+    adminLoginSubmit.disabled = false;
+  }
+});
+
+adminLock.addEventListener("click", () => {
+  closeAdminSession("Әкімші режимі жабылды.");
+  adminPasswordInput.focus();
+});
+
+function closeAdminSession(message, state = "") {
+  adminPassword = null;
+  adminPasswordInput.value = "";
+  adminLoginForm.hidden = false;
+  adminLock.hidden = true;
+  setAdminStatus(message, state);
+  renderComments(currentComments);
+}

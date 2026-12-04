@@ -20,7 +20,12 @@
           <span class="brand-mark">rs</span>
           <span class="brand-name">RS <span>24o</span></span>
         </a>
-        <a class="top-link" href="#members">Біздің топ <span aria-hidden="true">↘</span></a>
+        <div class="top-actions">
+          <a class="top-link" href="#members">Біздің топ <span aria-hidden="true">↘</span></a>
+          <button class="admin-toggle" id="admin-toggle" type="button" aria-haspopup="dialog" aria-label="Әкімші мәзірін ашу" title="Әкімші мәзірі">
+            <span aria-hidden="true">⚙</span>
+          </button>
+        </div>
       </header>
 
       <main>
@@ -96,6 +101,20 @@
         </form>
       </section>
       <p class="placeholder-hint">Бұл профильді топ мүшесі туралы ақпаратпен толықтырыңыз.</p>
+    </dialog>
+
+    <dialog class="member-dialog admin-dialog" id="admin-dialog" aria-labelledby="admin-title">
+      <button class="dialog-close" id="admin-close" type="button" aria-label="Жабу">×</button>
+      <p class="dialog-kicker">RS 24o · ЖЕКЕ ӘКІМШІ МӘЗІРІ</p>
+      <h2 id="admin-title">Әкімші кіруі</h2>
+      <p class="admin-description">Құпиясөз серверде хэш түрінде тексеріледі. Оны ешкімге жібермеңіз.</p>
+      <form class="admin-login-form" id="admin-login-form">
+        <label for="admin-password">Әкімші құпиясөзі</label>
+        <input id="admin-password" type="password" minlength="16" maxlength="128" autocomplete="current-password" required>
+        <button class="comment-submit" id="admin-login-submit" type="submit">Әкімші мәзірін ашу</button>
+      </form>
+      <p class="comment-status" id="admin-status" role="status" aria-live="polite"></p>
+      <button class="comment-submit admin-lock" id="admin-lock" type="button" hidden>Әкімші режимін жабу</button>
     </dialog>
   </body>
 </html>

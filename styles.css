@@ -64,6 +64,8 @@ button { font: inherit; }
 
 .brand-name span { color: var(--green); }
 
+.top-actions { display: flex; align-items: center; gap: 18px; }
+
 .top-link {
   color: #45504a;
   font-size: 12px;
@@ -71,6 +73,8 @@ button { font: inherit; }
 }
 
 .top-link span { margin-left: 9px; color: var(--green); font-size: 16px; }
+.admin-toggle { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: #66766a; font-size: 17px; cursor: pointer; }
+.admin-toggle:hover, .admin-toggle:focus-visible { border-color: #9fb3a4; color: var(--green); outline: none; }
 
 .intro {
   position: relative;
@@ -289,6 +293,15 @@ h2 {
 
 .member-dialog::backdrop { background: rgba(20, 33, 27, .45); backdrop-filter: blur(3px); }
 .dialog-close { position: absolute; top: 15px; right: 17px; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: #54645a; font-size: 22px; cursor: pointer; }
+.admin-dialog h2 { margin: 0 0 10px; }
+.admin-description { margin-bottom: 20px; color: #707a72; font-size: 12px; line-height: 1.7; }
+.admin-login-form { display: grid; gap: 9px; }
+.admin-login-form[hidden] { display: none; }
+.admin-login-form label { color: #58665c; font-size: 10px; font-weight: 700; }
+.admin-login-form input { width: 100%; padding: 11px 12px; border: 1px solid #dfe1d8; border-radius: 4px; background: rgba(255, 255, 255, .55); color: var(--ink); font: inherit; font-size: 13px; }
+.admin-login-form input:focus { border-color: #8ca795; outline: 2px solid rgba(36, 93, 73, .13); }
+.admin-login-form .comment-submit { justify-self: start; margin-top: 5px; }
+.admin-lock { margin-top: 10px; }
 .dialog-avatar { display: grid; width: 68px; height: 68px; place-items: center; border-radius: 50%; font-family: var(--serif); font-size: 31px; font-style: italic; }
 .dialog-kicker, .dialog-label { color: #78867c; font-size: 9px; font-weight: 700; letter-spacing: 1.5px; }
 .dialog-kicker { margin: 23px 0 8px; }
@@ -327,6 +340,10 @@ h2 {
 .comment-submit { padding: 9px 12px; border: 0; border-radius: 3px; background: var(--green); color: #fff; font-size: 10px; font-weight: 700; cursor: pointer; }
 .comment-submit:hover { background: #194b39; }
 .comment-submit:disabled { cursor: wait; opacity: .6; }
+.comment-admin-actions { display: flex; gap: 7px; margin-top: 10px; }
+.comment-admin-action { padding: 6px 9px; border: 1px solid #dfe1d8; border-radius: 3px; background: transparent; color: #57675c; font-size: 9px; cursor: pointer; }
+.comment-admin-action:hover { border-color: #a9b9ac; color: var(--green); }
+.comment-admin-action.delete { color: #a5483e; }
 
 @media (max-width: 850px) {
   .page-shell { width: min(100% - 48px, 720px); }
