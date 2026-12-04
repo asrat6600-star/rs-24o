@@ -27,37 +27,36 @@ const commentSubmit = document.querySelector("#comment-submit");
 
 let activeMember = null;
 let commentsRequestId = 0;
-let firebaseServicesPromise = null;
 
-function isFirebaseConfigured() {
-  const config = window.RS24O_FIREBASE_CONFIG;
-  return Boolean(config?.apiKey && config?.authDomain && config?.projectId && config?.appId);
+function getSupabaseConfig() {
+  const config = window.RS24O_SUPABASE_CONFIG;
+  if (!config?.url?.startsWith("https://") || !config?.publishableKey) return null;
+  return {
+    url: config.url.replace(/\/+$/, ""),
+    publishableKey: config.publishableKey,
+  };
 }
 
-async function getFirebaseServices() {
-  if (!isFirebaseConfigured()) return null;
-  if (!firebaseServicesPromise) {
-    firebaseServicesPromise = (async () => {
-      const [appSdk, authSdk, firestoreSdk] = await Promise.all([
-        import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),
-        import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),
-        import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"),
-      ]);
-      const app = appSdk.getApps().length
-        ? appSdk.getApp()
-        : appSdk.initializeApp(window.RS24O_FIREBASE_CONFIG);
-      const auth = authSdk.getAuth(app);
-      if (!auth.currentUser) await authSdk.signInAnonymously(auth);
-      return {
-        db: firestoreSdk.getFirestore(app),
-        firestore: firestoreSdk,
-      };
-    })().catch((error) => {
-      firebaseServicesPromise = null;
-      throw error;
-    });
+let supabaseClientPromise = null;
+
+async function getSupabaseClient() {
+  const config = getSupabaseConfig();
+  if (!config) return null;
+  if (!supabaseClientPromise) {
+    supabaseClientPromise = import("https://esm.sh/@supabase/supabase-js@2")
+      .then(({ createClient }) => createClient(config.url, config.publishableKey, {
+        auth: {
+          autoRefreshToken: false,
+          detectSessionInUrl: false,
+          persistSession: false,
+        },
+      }))
+      .catch((error) => {
+        supabaseClientPromise = null;
+        throw error;
+      });
   }
-  return firebaseServicesPromise;
+  return supabaseClientPromise;
 }
 
 function setCommentStatus(message, state = "") {
@@ -65,18 +64,16 @@ function setCommentStatus(message, state = "") {
   commentStatus.className = `comment-status${state ? ` ${state}` : ""}`;
 }
 
-function getFirebaseErrorMessage(error) {
-  const code = String(error?.code || error?.message || "").toLowerCase();
-  if (code.includes("configuration-not-found") || code.includes("operation-not-allowed")) {
-    return "Firebase Console → Authentication → Sign-in method бөлімінен Anonymous әдісін қосыңыз.";
+function getSupabaseErrorMessage(error) {
+  const code = String(error?.code || "");
+  const message = String(error?.message || "").toLowerCase();
+  if (error?.status === 401 || error?.status === 403 || code === "42501" || message.includes("permission")) {
+    return "Supabase кілтін және кесте саясатын тексеріңіз. SUPABASE_SETUP.md нұсқаулығын қараңыз.";
   }
-  if (code.includes("permission-denied")) {
-    return "Firestore ережелерін жариялаңыз: firestore.rules файлын Firestore → Rules бөлімінде жариялаңыз.";
+  if (error?.status === 404 || code === "42P01" || code === "PGRST205") {
+    return "Supabase кестесі табылмады. SUPABASE_SETUP.md ішіндегі SQL сұрауын орындаңыз.";
   }
-  if (code.includes("not-found")) {
-    return "Firestore Database әлі жасалмаған. Firebase Console ішінен дерекқор құрыңыз.";
-  }
-  return "Firebase-ке қосылу болмады. Интернет пен Firebase баптауын тексеріңіз.";
+  return "Supabase-ке қосылмады. Project URL мен интернет байланысын тексеріңіз.";
 }
 
 function renderComments(comments) {
@@ -97,7 +94,9 @@ function renderComments(comments) {
     author.textContent = "Аноним";
     const time = document.createElement("time");
     time.className = "comment-time";
-    const date = comment.createdAt?.toDate?.();
+    const date = comment.createdAt instanceof Date
+      ? comment.createdAt
+      : comment.createdAt?.toDate?.();
     if (date) {
       time.dateTime = date.toISOString();
       time.textContent = new Intl.DateTimeFormat("kk-KZ", {
@@ -123,32 +122,34 @@ async function loadComments(member) {
   commentList.replaceChildren();
   commentForm.hidden = true;
 
-  if (!isFirebaseConfigured()) {
-    setCommentStatus("Пікірлерді сақтау үшін Firebase баптауы қажет.", "setup-required");
+  if (!getSupabaseConfig()) {
+    setCommentStatus("Пікірлерді сақтау үшін Supabase баптауы қажет.", "setup-required");
     return;
   }
 
   setCommentStatus("Пікірлер жүктелуде...", "loading");
   try {
-    const services = await getFirebaseServices();
-    if (!services || requestId !== commentsRequestId) return;
-    commentForm.hidden = false;
-    const { collection, getDocs, limit, query, where } = services.firestore;
-    const commentsQuery = query(
-      collection(services.db, "memberComments"),
-      where("memberId", "==", member.id),
-      limit(100),
-    );
-    const snapshot = await getDocs(commentsQuery);
     if (requestId !== commentsRequestId) return;
-    const comments = snapshot.docs
-      .map((document) => document.data())
-      .sort((a, b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0));
+    commentForm.hidden = false;
+    const client = await getSupabaseClient();
+    if (!client) return;
+    const { data: rows, error } = await client
+      .from("member_comments")
+      .select("body, created_at")
+      .eq("member_id", member.id)
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (error) throw error;
+    if (requestId !== commentsRequestId) return;
+    const comments = rows.map((row) => ({
+      text: row.body,
+      createdAt: new Date(row.created_at),
+    }));
     renderComments(comments);
   } catch (error) {
-    console.error("Could not load anonymous comments.", error);
+    console.error("Could not load public comments.", error);
     if (requestId === commentsRequestId) {
-      setCommentStatus(getFirebaseErrorMessage(error), "error");
+      setCommentStatus(getSupabaseErrorMessage(error), "error");
     }
   }
 }
@@ -215,23 +216,23 @@ commentForm.addEventListener("submit", async (event) => {
   commentSubmit.disabled = true;
   setCommentStatus("Пікір жіберіліп жатыр...", "loading");
   try {
-    const services = await getFirebaseServices();
-    if (!services) {
-      setCommentStatus("Пікірлерді сақтау үшін Firebase баптауы қажет.", "setup-required");
+    if (!getSupabaseConfig()) {
+      setCommentStatus("Пікірлерді сақтау үшін Supabase баптауы қажет.", "setup-required");
       return;
     }
-    const { addDoc, collection, serverTimestamp } = services.firestore;
-    await addDoc(collection(services.db, "memberComments"), {
-      memberId: activeMember.id,
-      text,
-      createdAt: serverTimestamp(),
+    const client = await getSupabaseClient();
+    if (!client) return;
+    const { error } = await client.from("member_comments").insert({
+      member_id: activeMember.id,
+      body: text,
     });
+    if (error) throw error;
     commentInput.value = "";
     commentCount.textContent = "0 / 400";
     await loadComments(activeMember);
   } catch (error) {
-    console.error("Could not submit anonymous comment.", error);
-    setCommentStatus(getFirebaseErrorMessage(error), "error");
+    console.error("Could not submit public comment.", error);
+    setCommentStatus(getSupabaseErrorMessage(error), "error");
   } finally {
     commentSubmit.disabled = false;
   }
