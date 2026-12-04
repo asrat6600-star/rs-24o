@@ -48,14 +48,25 @@ const adminPhotoPreview = document.querySelector("#admin-photo-preview");
 const adminRemovePhoto = document.querySelector("#admin-remove-photo");
 const adminMemberSave = document.querySelector("#admin-member-save");
 const adminMemberDelete = document.querySelector("#admin-member-delete");
+const photoUploadForm = document.querySelector("#photo-upload-form");
+const photoUploadInput = document.querySelector("#photo-upload-input");
+const photoUploadSubmit = document.querySelector("#photo-upload-submit");
+const photoStatus = document.querySelector("#photo-status");
+const photoGrid = document.querySelector("#photo-grid");
+const photoLoadMore = document.querySelector("#photo-load-more");
 
 let activeMember = null;
 let commentsRequestId = 0;
+let photoRequestId = 0;
+let sharedPhotos = [];
+let sharedPhotosHasMore = false;
 let currentComments = [];
 let adminPassword = null;
 let editingMemberId = null;
 let selectedAvatarDataUrl = null;
 let avatarSelectionToken = 0;
+const sharedPhotoPageSize = 24;
+const sharedPhotoMaxLength = 180000;
 
 function getSupabaseConfig() {
   const config = window.RS24O_SUPABASE_CONFIG;
@@ -115,7 +126,7 @@ function getAdminErrorMessage(error) {
   if (code === "42501") return "Құпиясөз қате немесе уақытша бұғатталған.";
   if (code === "22023") return "Адам мәліметі немесе фото өлшемі жарамсыз.";
   if (code === "23505") return "Бұл адам бұрыннан бар. Тізімнен таңдаңыз.";
-  if (code === "P0002") return "Адам не пікір табылмады. Тізімді жаңартып көріңіз.";
+  if (code === "P0002") return "Адам, пікір немесе фото табылмады. Бетті жаңартып көріңіз.";
   if (code === "PGRST202" || code === "42883") {
     return "Әкімші функциялары табылмады. Supabase-тағы жаңартылған SQL сұрауын орындаңыз.";
   }
@@ -123,6 +134,14 @@ function getAdminErrorMessage(error) {
     return "Адамдар кестесі табылмады. Supabase-тағы жаңартылған SQL сұрауын орындаңыз.";
   }
   return "Әкімші әрекеті орындалмады. Интернет байланысын тексеріп, қайталап көріңіз.";
+}
+
+function getPhotoErrorMessage(error) {
+  const code = String(error?.code || "");
+  if (code === "22023" || code === "23514") {
+    return "Фото көлемі тым үлкен немесе пішімі жарамсыз. Басқа фото таңда.";
+  }
+  return getSupabaseErrorMessage(error);
 }
 
 function mapMemberRow(row) {
@@ -291,7 +310,7 @@ function createMemberId() {
   return `member-${randomPart}`;
 }
 
-async function compressMemberPhoto(file) {
+async function compressPhoto(file, { maxDimension, maxLength, qualities, oversizedMessage }) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
     throw new Error("Фото JPG, PNG немесе WebP болуы керек.");
   }
@@ -307,8 +326,11 @@ async function compressMemberPhoto(file) {
       image.onerror = () => reject(new Error("Фотоны ашу мүмкін болмады."));
       image.src = objectUrl;
     });
+    if (image.naturalWidth * image.naturalHeight > 40000000) {
+      throw new Error("Фотоның өлшемі тым үлкен. Басқа фото таңда.");
+    }
 
-    const scale = Math.min(1, 512 / Math.max(image.naturalWidth, image.naturalHeight));
+    const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
     canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
@@ -316,14 +338,32 @@ async function compressMemberPhoto(file) {
     if (!context) throw new Error("Фотоны өңдеу мүмкін болмады.");
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
 
-    for (const quality of [0.82, 0.68, 0.54, 0.4]) {
+    for (const quality of qualities) {
       const dataUrl = canvas.toDataURL("image/jpeg", quality);
-      if (dataUrl.length <= 350000) return dataUrl;
+      if (dataUrl.length <= maxLength) return dataUrl;
     }
-    throw new Error("Бұл фотоны кішірейту мүмкін болмады. Басқа фото таңдаңыз.");
+    throw new Error(oversizedMessage);
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
+}
+
+function compressMemberPhoto(file) {
+  return compressPhoto(file, {
+    maxDimension: 512,
+    maxLength: 350000,
+    qualities: [0.82, 0.68, 0.54, 0.4],
+    oversizedMessage: "Бұл фотоны кішірейту мүмкін болмады. Басқа фото таңдаңыз.",
+  });
+}
+
+function compressSharedPhoto(file) {
+  return compressPhoto(file, {
+    maxDimension: 1200,
+    maxLength: sharedPhotoMaxLength,
+    qualities: [0.78, 0.64, 0.5, 0.38, 0.28],
+    oversizedMessage: "Фото көлемі әлі үлкен. Басқа фото таңда.",
+  });
 }
 
 async function updateComment(comment, member) {
@@ -477,8 +517,151 @@ async function loadComments(member) {
   }
 }
 
+function setPhotoStatus(message, state = "") {
+  photoStatus.textContent = message;
+  photoStatus.className = `photo-status${state ? ` ${state}` : ""}`;
+}
+
+function renderSharedPhotos() {
+  photoGrid.replaceChildren();
+  if (sharedPhotos.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "photo-wall-empty";
+    const sparkle = document.createElement("span");
+    sparkle.setAttribute("aria-hidden", "true");
+    sparkle.textContent = "✦";
+    const title = document.createElement("strong");
+    title.textContent = "Тақта әзірге бос";
+    const hint = document.createElement("span");
+    hint.textContent = "Алғашқы фотоны сен жүктей аласың.";
+    empty.append(sparkle, title, hint);
+    photoGrid.append(empty);
+    photoLoadMore.hidden = true;
+    return;
+  }
+
+  sharedPhotos.forEach((photo) => {
+    const card = document.createElement("figure");
+    card.className = "photo-card";
+    const link = document.createElement("a");
+    link.className = "photo-card-link";
+    link.href = photo.image_data_url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.setAttribute("aria-label", "Фотоны толық өлшемде ашу");
+    const image = document.createElement("img");
+    image.src = photo.image_data_url;
+    image.alt = "RS 24o ортақ фото тақтасындағы сурет";
+    image.loading = "lazy";
+    image.decoding = "async";
+    link.append(image);
+
+    const caption = document.createElement("figcaption");
+    caption.className = "photo-card-caption";
+    const label = document.createElement("span");
+    label.textContent = "Ортақ естелік";
+    const date = document.createElement("time");
+    const createdAt = new Date(photo.created_at);
+    if (!Number.isNaN(createdAt.valueOf())) {
+      date.dateTime = createdAt.toISOString();
+      date.textContent = createdAt.toLocaleDateString("kk-KZ", { day: "numeric", month: "short" });
+    } else {
+      date.textContent = "";
+    }
+    caption.append(label, date);
+    card.append(link, caption);
+
+    if (adminPassword) {
+      const deleteButton = document.createElement("button");
+      deleteButton.className = "photo-delete";
+      deleteButton.type = "button";
+      deleteButton.textContent = "Өшіру";
+      deleteButton.setAttribute("aria-label", "Фотоны өшіру");
+      deleteButton.addEventListener("click", () => void deleteSharedPhoto(photo, deleteButton));
+      card.append(deleteButton);
+    }
+    photoGrid.append(card);
+  });
+  photoLoadMore.hidden = !sharedPhotosHasMore;
+}
+
+async function loadSharedPhotos(loadMore = false) {
+  const requestId = ++photoRequestId;
+  const offset = loadMore ? sharedPhotos.length : 0;
+  if (!getSupabaseConfig()) {
+    setPhotoStatus("Фото тақтасын қосу үшін Supabase баптауы қажет.", "error");
+    return false;
+  }
+
+  if (!loadMore) {
+    sharedPhotos = [];
+    sharedPhotosHasMore = false;
+    photoGrid.replaceChildren();
+  } else {
+    photoLoadMore.disabled = true;
+  }
+  setPhotoStatus("Ортақ фотолар жүктеліп жатыр...", "loading");
+  try {
+    const client = await getSupabaseClient();
+    if (!client) return false;
+    const { data: rows, error } = await client
+      .from("shared_photos")
+      .select("id, image_data_url, created_at")
+      .order("created_at", { ascending: false })
+      .range(offset, offset + sharedPhotoPageSize - 1);
+    if (error) throw error;
+    if (requestId !== photoRequestId) return false;
+    sharedPhotos = loadMore ? [...sharedPhotos, ...rows] : rows;
+    sharedPhotosHasMore = rows.length === sharedPhotoPageSize;
+    renderSharedPhotos();
+    setPhotoStatus(
+      sharedPhotos.length === 0
+        ? "Әзірше фото жоқ. Бірінші фотоны ортақ тақтаға жүкте!"
+        : `${sharedPhotos.length} фото ортақ тақтада.`,
+      "loaded",
+    );
+    return true;
+  } catch (error) {
+    console.error("Could not load shared photos.", error);
+    if (requestId === photoRequestId) {
+      setPhotoStatus(getSupabaseErrorMessage(error), "error");
+    }
+    return false;
+  } finally {
+    if (loadMore) photoLoadMore.disabled = false;
+  }
+}
+
+async function deleteSharedPhoto(photo, button) {
+  if (!adminPassword || !window.confirm("Бұл фотоны ортақ тақтадан өшіресің бе?")) return;
+  button.disabled = true;
+  setPhotoStatus("Фото өшіріліп жатыр...", "loading");
+  try {
+    const client = await getSupabaseClient();
+    if (!client) return;
+    const { data, error } = await client.rpc("admin_delete_shared_photo", {
+      candidate: adminPassword,
+      target_id: photo.id,
+    });
+    if (error) throw error;
+    if (data !== true) {
+      closeAdminSession("Құпиясөз жарамсыз немесе уақытша бұғатталған.", "error");
+      return;
+    }
+    sharedPhotos = sharedPhotos.filter((item) => item.id !== photo.id);
+    renderSharedPhotos();
+    setPhotoStatus("Фото ортақ тақтадан өшірілді.", "loaded");
+  } catch (error) {
+    console.error("Could not delete shared photo.", error);
+    setPhotoStatus(getAdminErrorMessage(error), "error");
+  } finally {
+    button.disabled = false;
+  }
+}
+
 renderMemberCards();
 void loadMembers();
+void loadSharedPhotos();
 
 commentInput.addEventListener("input", () => {
   commentCount.textContent = `${commentInput.value.length} / 400`;
@@ -511,6 +694,41 @@ commentForm.addEventListener("submit", async (event) => {
     setCommentStatus(getSupabaseErrorMessage(error), "error");
   } finally {
     commentSubmit.disabled = false;
+  }
+});
+
+photoLoadMore.addEventListener("click", () => void loadSharedPhotos(true));
+
+photoUploadForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const file = photoUploadInput.files?.[0];
+  if (!file) return;
+
+  photoUploadSubmit.disabled = true;
+  setPhotoStatus("Фото кішірейтіліп, тақтаға жүктеліп жатыр...", "loading");
+  try {
+    if (!getSupabaseConfig()) {
+      setPhotoStatus("Фотоны сақтау үшін Supabase баптауы қажет.", "error");
+      return;
+    }
+    const imageDataUrl = await compressSharedPhoto(file);
+    const client = await getSupabaseClient();
+    if (!client) return;
+    const { error } = await client.from("shared_photos").insert({
+      image_data_url: imageDataUrl,
+    });
+    if (error) throw error;
+    photoUploadInput.value = "";
+    const loaded = await loadSharedPhotos();
+    if (loaded) setPhotoStatus("Фото ортақ тақтаға қосылды.", "loaded");
+  } catch (error) {
+    console.error("Could not upload shared photo.", error);
+    setPhotoStatus(
+      error instanceof Error ? error.message : getPhotoErrorMessage(error),
+      "error",
+    );
+  } finally {
+    photoUploadSubmit.disabled = false;
   }
 });
 
@@ -706,6 +924,7 @@ adminLoginForm.addEventListener("submit", async (event) => {
     resetAdminMemberForm();
     setAdminStatus("Әкімші режимі қосылды.");
     renderComments(currentComments);
+    renderSharedPhotos();
   } catch (error) {
     console.error("Could not authenticate admin.", error);
     setAdminStatus(getAdminErrorMessage(error), "error");
@@ -727,4 +946,5 @@ function closeAdminSession(message, state = "") {
   adminLock.hidden = true;
   setAdminStatus(message, state);
   renderComments(currentComments);
+  renderSharedPhotos();
 }

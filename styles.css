@@ -338,6 +338,60 @@ h2 {
 .bottom-note { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 36px; color: #768178; font-size: 9px; letter-spacing: 1.1px; }
 .bottom-line { width: 42px; height: 1px; background: var(--line); }
 
+.photo-wall-section { padding: 22px 5.3% 74px; }
+.photo-wall-board {
+  padding: clamp(18px, 3.2vw, 32px);
+  border: 1px solid rgba(33, 75, 55, .1);
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(33, 75, 55, .035) 1px, transparent 0) 0 0 / 22px 22px,
+    #fff;
+  box-shadow: 0 12px 34px rgba(24, 53, 38, .08);
+}
+.photo-upload-form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px;
+  border: 1px dashed #cbd6cc;
+  border-radius: 9px;
+  background: rgba(248, 249, 244, .88);
+}
+.photo-upload-copy { min-width: 180px; }
+.photo-upload-copy label { color: var(--green); font-size: 12px; font-weight: 700; }
+.photo-upload-copy p { margin: 5px 0 0; color: #78817b; font-size: 10px; line-height: 1.6; }
+.photo-upload-form input[type="file"] { max-width: 280px; color: #58665c; font: inherit; font-size: 10px; }
+.photo-upload-form .comment-submit { flex: 0 0 auto; }
+.photo-privacy { margin: 11px 0 20px; color: #7d877f; font-size: 10px; line-height: 1.6; }
+.photo-status { margin: 0 0 14px; color: #69776d; font-size: 11px; line-height: 1.5; }
+.photo-status.error { color: #a5483e; }
+.photo-status.loaded { color: #617267; }
+.photo-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.photo-card {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 8px 10px;
+  border: 1px solid #e8e8e1;
+  border-radius: 5px;
+  background: #fff;
+  box-shadow: 0 5px 14px rgba(24, 53, 38, .08);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.photo-card:hover { transform: translateY(-3px) rotate(-.5deg); box-shadow: 0 10px 20px rgba(24, 53, 38, .13); }
+.photo-card-link { display: block; color: inherit; text-decoration: none; }
+.photo-card img { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 2px; background: #f2f4ef; object-fit: cover; }
+.photo-card-caption { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 2px 0; color: #68756b; font-size: 9px; }
+.photo-delete { position: absolute; top: 13px; right: 13px; z-index: 1; padding: 6px 8px; border: 0; border-radius: 3px; background: rgba(255, 255, 255, .94); color: #a5483e; font-size: 9px; cursor: pointer; box-shadow: 0 1px 5px rgba(0, 0, 0, .14); }
+.photo-delete:hover { background: #fff; color: #7f2e28; }
+.photo-wall-empty { grid-column: 1 / -1; display: grid; min-height: 160px; place-content: center; gap: 7px; border: 1px dashed #dfe5dc; border-radius: 8px; color: #77847a; text-align: center; }
+.photo-wall-empty span:first-child { color: #bb9b5b; font-size: 23px; }
+.photo-wall-empty strong { color: #53665a; font-size: 12px; }
+.photo-wall-empty span:last-child { font-size: 10px; }
+.photo-load-more { display: block; margin: 18px auto 0; }
+.photo-load-more[hidden] { display: none; }
+
 .footer {
   min-height: 78px;
   display: flex;
@@ -455,11 +509,16 @@ h2 {
   .members-section { padding-right: 2%; padding-left: 2%; }
   .member-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .member-card { min-height: 150px; }
+  .photo-wall-section { padding-right: 2%; padding-left: 2%; }
+  .photo-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 560px) {
   .page-shell { width: calc(100% - 36px); }
   .topbar { height: 70px; }
+  .top-actions { gap: 9px; }
+  .top-link { font-size: 10px; }
+  .top-link span { margin-left: 3px; }
   .intro { min-height: 565px; align-items: flex-start; }
   .intro-copy { width: 100%; padding: 48px 0 0; }
   h1 { font-size: 58px; letter-spacing: -4px; }
@@ -471,6 +530,12 @@ h2 {
   .section-note { padding-top: 17px; font-size: 10px; }
   .member-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
   .member-card { min-height: 145px; padding: 13px; }
+  .photo-wall-section { padding: 18px 0 52px; }
+  .photo-upload-form { align-items: stretch; flex-direction: column; }
+  .photo-upload-form input[type="file"] { max-width: 100%; }
+  .photo-upload-form .comment-submit { align-self: flex-start; }
+  .photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .photo-card { padding: 6px 6px 8px; }
   .member-name { font-size: 14px; }
   .footer { min-height: 68px; }
   .footer p { max-width: 140px; text-align: center; font-size: 10px; }

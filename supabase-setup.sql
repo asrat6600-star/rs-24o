@@ -87,6 +87,40 @@ create policy "Anyone can add anonymous comments"
     and char_length(btrim(body)) between 1 and 400
   );
 
+create table if not exists public.shared_photos (
+  id uuid primary key default gen_random_uuid(),
+  image_data_url text not null check (
+    char_length(image_data_url) <= 180000
+    and image_data_url like 'data:image/jpeg;base64,%'
+  ),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists shared_photos_created_idx
+  on public.shared_photos (created_at desc);
+
+alter table public.shared_photos enable row level security;
+revoke all on table public.shared_photos from public, anon, authenticated;
+grant select on table public.shared_photos to anon, authenticated;
+grant insert (image_data_url) on table public.shared_photos to anon, authenticated;
+
+drop policy if exists "Public can read shared photos" on public.shared_photos;
+create policy "Public can read shared photos"
+  on public.shared_photos
+  for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "Anyone can add shared photos" on public.shared_photos;
+create policy "Anyone can add shared photos"
+  on public.shared_photos
+  for insert
+  to anon, authenticated
+  with check (
+    char_length(image_data_url) <= 180000
+    and image_data_url like 'data:image/jpeg;base64,%'
+  );
+
 create table if not exists private.admin_credentials (
   singleton boolean primary key default true check (singleton),
   password_hash text not null
@@ -214,6 +248,25 @@ begin
   delete from public.member_comments where id = target_id;
   if not found then
     raise exception 'Пікір табылмады' using errcode = 'P0002';
+  end if;
+  return true;
+end;
+$$;
+
+create or replace function public.admin_delete_shared_photo(candidate text, target_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = pg_catalog, extensions, private
+as $$
+begin
+  if not public.verify_admin_password(candidate) then
+    return false;
+  end if;
+
+  delete from public.shared_photos where id = target_id;
+  if not found then
+    raise exception 'Фото табылмады' using errcode = 'P0002';
   end if;
   return true;
 end;
@@ -377,6 +430,7 @@ $$;
 revoke all on function public.verify_admin_password(text) from public, anon, authenticated;
 revoke all on function public.admin_update_comment(text, uuid, text) from public, anon, authenticated;
 revoke all on function public.admin_delete_comment(text, uuid) from public, anon, authenticated;
+revoke all on function public.admin_delete_shared_photo(text, uuid) from public, anon, authenticated;
 revoke all on function public.admin_create_member(text, text, text, text, text, text[], text) from public, anon, authenticated;
 revoke all on function public.admin_update_member(text, text, text, text, text, text[], text) from public, anon, authenticated;
 revoke all on function public.admin_delete_member(text, text) from public, anon, authenticated;
@@ -384,6 +438,7 @@ revoke all on function public.admin_delete_member(text, text) from public, anon,
 grant execute on function public.verify_admin_password(text) to anon, authenticated;
 grant execute on function public.admin_update_comment(text, uuid, text) to anon, authenticated;
 grant execute on function public.admin_delete_comment(text, uuid) to anon, authenticated;
+grant execute on function public.admin_delete_shared_photo(text, uuid) to anon, authenticated;
 grant execute on function public.admin_create_member(text, text, text, text, text, text[], text) to anon, authenticated;
 grant execute on function public.admin_update_member(text, text, text, text, text, text[], text) to anon, authenticated;
 grant execute on function public.admin_delete_member(text, text) to anon, authenticated;

@@ -9,9 +9,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=newyear-2027-layout">
+    <link rel="stylesheet" href="styles.css?v=shared-photo-wall">
     <script src="supabase-config.js" defer></script>
-    <script src="script.js?v=newyear-2027" defer></script>
+    <script src="script.js?v=shared-photo-wall" defer></script>
   </head>
   <body>
     <div class="page-shell">
@@ -22,6 +22,7 @@
         </a>
         <div class="top-actions">
           <a class="top-link" href="#members">Біздің топ <span aria-hidden="true">↘</span></a>
+          <a class="top-link" href="#photo-wall">Ортақ фото <span aria-hidden="true">↘</span></a>
           <button class="admin-toggle" id="admin-toggle" type="button" aria-haspopup="dialog" aria-label="Әкімші мәзірін ашу" title="Әкімші мәзірі">
             <span aria-hidden="true">⚙</span>
           </button>
@@ -62,6 +63,30 @@
           </div>
           <div class="member-grid" id="member-grid" aria-live="polite"></div>
           <div class="bottom-note"><span class="bottom-line"></span><span>RS 24o · 2027</span><span class="bottom-line"></span></div>
+        </section>
+
+        <section class="photo-wall-section" id="photo-wall" aria-labelledby="photo-wall-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">БІРГЕ ЖАСАЛҒАН ЕСТЕЛІКТЕР</p>
+              <h2 id="photo-wall-title">Ортақ фото<span class="heading-period">.</span></h2>
+            </div>
+            <p class="section-note">Фотоңды қос та, ортақ<br>естелігімізбен бөліс.</p>
+          </div>
+          <div class="photo-wall-board">
+            <form class="photo-upload-form" id="photo-upload-form">
+              <div class="photo-upload-copy">
+                <label for="photo-upload-input">Өз фотоңды ортақ тақтаға қос</label>
+                <p>Тек JPG, PNG немесе WebP. Жүктелген фотоны барлығы көре алады.</p>
+              </div>
+              <input id="photo-upload-input" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required>
+              <button class="comment-submit" id="photo-upload-submit" type="submit">Фото жүктеу <span aria-hidden="true">↗</span></button>
+            </form>
+            <p class="photo-privacy">Автор көрсетілмейді. Басқа адамдар түскен фотоны жүктемес бұрын олардың рұқсатын ал.</p>
+            <p class="photo-status" id="photo-status" role="status" aria-live="polite">Ортақ фотолар жүктеліп жатыр...</p>
+            <div class="photo-grid" id="photo-grid" aria-live="polite"></div>
+            <button class="comment-admin-action photo-load-more" id="photo-load-more" type="button" hidden>Тағы фотоларды көрсету</button>
+          </div>
         </section>
       </main>
 
