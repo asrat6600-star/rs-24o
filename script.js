@@ -65,6 +65,20 @@ function setCommentStatus(message, state = "") {
   commentStatus.className = `comment-status${state ? ` ${state}` : ""}`;
 }
 
+function getFirebaseErrorMessage(error) {
+  const code = String(error?.code || error?.message || "").toLowerCase();
+  if (code.includes("configuration-not-found") || code.includes("operation-not-allowed")) {
+    return "Firebase Console → Authentication → Sign-in method бөлімінен Anonymous әдісін қосыңыз.";
+  }
+  if (code.includes("permission-denied")) {
+    return "Firestore ережелерін жариялаңыз: firestore.rules файлын Firestore → Rules бөлімінде жариялаңыз.";
+  }
+  if (code.includes("not-found")) {
+    return "Firestore Database әлі жасалмаған. Firebase Console ішінен дерекқор құрыңыз.";
+  }
+  return "Firebase-ке қосылу болмады. Интернет пен Firebase баптауын тексеріңіз.";
+}
+
 function renderComments(comments) {
   commentList.replaceChildren();
   if (comments.length === 0) {
@@ -134,7 +148,7 @@ async function loadComments(member) {
   } catch (error) {
     console.error("Could not load anonymous comments.", error);
     if (requestId === commentsRequestId) {
-      setCommentStatus("Пікірлерді жүктеу мүмкін болмады. Firebase баптауын тексеріңіз.", "error");
+      setCommentStatus(getFirebaseErrorMessage(error), "error");
     }
   }
 }
@@ -217,7 +231,7 @@ commentForm.addEventListener("submit", async (event) => {
     await loadComments(activeMember);
   } catch (error) {
     console.error("Could not submit anonymous comment.", error);
-    setCommentStatus("Пікір жіберілмеді. Интернет пен Firebase баптауын тексеріңіз.", "error");
+    setCommentStatus(getFirebaseErrorMessage(error), "error");
   } finally {
     commentSubmit.disabled = false;
   }
