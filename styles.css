@@ -74,7 +74,7 @@ button { font: inherit; }
   font-family: var(--serif);
   font-size: 19px;
   font-style: italic;
-  letter-spacing: -2px;
+  letter-spacing: -1px;
   padding-right: 2px;
   box-shadow: 0 0 18px rgba(240, 200, 121, .24);
 }
@@ -157,7 +157,7 @@ h1 {
   font-family: Manrope, sans-serif;
   font-size: clamp(47px, 6vw, 75px);
   font-weight: 600;
-  letter-spacing: -5px;
+  letter-spacing: -2.5px;
   line-height: 1.07;
   color: #fffaf0;
 }
@@ -190,7 +190,7 @@ h1 span { color: var(--gold); font-family: var(--serif); font-weight: 400; font-
 .intro-art {
   position: absolute;
   top: 50%;
-  right: 7%;
+  right: 12%;
   width: 340px;
   height: 340px;
   transform: translateY(-50%);
@@ -262,6 +262,7 @@ h1 span { color: var(--gold); font-family: var(--serif); font-weight: 400; font-
 
 .section-heading { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 29px; }
 .section-heading .eyebrow { margin-bottom: 12px; }
+.members-section .eyebrow { color: #53685b; }
 
 h2 {
   margin-bottom: 0;
@@ -545,7 +546,7 @@ h2 {
   .topbar { padding-right: 2px; padding-left: 2px; }
   .intro { min-height: 600px; }
   .intro-copy { padding-top: 34px; }
-  h1 { font-size: 45px; letter-spacing: -3px; line-height: 1.04; }
+  h1 { font-size: 45px; letter-spacing: -2px; line-height: 1.04; }
   .holiday-pill { margin-bottom: 15px; font-size: 8px; }
   .intro-art { bottom: -42px; }
   .intro-note { color: #edf0df; }
