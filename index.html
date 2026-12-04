@@ -10,6 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
+    <script src="firebase-config.js" defer></script>
     <script src="script.js" defer></script>
   </head>
   <body>
@@ -77,6 +78,23 @@
       <p class="dialog-bio" id="dialog-bio"></p>
       <p class="dialog-label interests-label">ҚЫЗЫҒУШЫЛЫҚТАРЫ</p>
       <div class="interest-list" id="dialog-interests"></div>
+      <section class="comments-section" aria-labelledby="comments-title">
+        <div class="comments-heading">
+          <h3 id="comments-title">Пікірлер</h3>
+          <span class="anonymous-badge">Аноним</span>
+        </div>
+        <p class="comments-privacy">Пікірлер барлығына көрінеді, автордың аты көрсетілмейді.</p>
+        <p class="comment-status" id="comment-status" role="status" aria-live="polite">Пікірлерді қосу үшін Firebase баптауы қажет.</p>
+        <div class="comment-list" id="comment-list"></div>
+        <form class="comment-form" id="comment-form" hidden>
+          <label for="comment-input">Осы адамға пікір қалдыру</label>
+          <textarea id="comment-input" name="comment" maxlength="400" rows="3" placeholder="Ойыңды осында жаз..." required></textarea>
+          <div class="comment-form-footer">
+            <span class="comment-count" id="comment-count">0 / 400</span>
+            <button class="comment-submit" id="comment-submit" type="submit">Аноним пікір қалдыру <span aria-hidden="true">↗</span></button>
+          </div>
+        </form>
+      </section>
       <p class="placeholder-hint">Бұл профильді топ мүшесі туралы ақпаратпен толықтырыңыз.</p>
     </dialog>
   </body>

@@ -1,0 +1,22 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /memberComments/{commentId} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'anonymous'
+        && request.resource.data.keys().hasAll(['memberId', 'text', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['memberId', 'text', 'createdAt'])
+        && request.resource.data.memberId in [
+          'aizere', 'dako', 'nurbakyt', 'ayagoz', 'dakosh',
+          'didar', 'damir', 'madi', 'aiym', 'alfiya'
+        ]
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 400
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}
