@@ -248,7 +248,7 @@ h1 span { color: var(--gold); font-family: var(--serif); font-weight: 400; font-
 
 .intro-note {
   position: absolute;
-  right: 0;
+  right: 18px;
   bottom: 22px;
   display: flex;
   gap: 18px;
@@ -269,7 +269,7 @@ h2 {
   font-family: Manrope, sans-serif;
   font-size: clamp(29px, 3.5vw, 41px);
   font-weight: 600;
-  letter-spacing: -2px;
+  letter-spacing: -1px;
 }
 
 .heading-period { color: #c58f4d; }
@@ -539,7 +539,7 @@ h2 {
 
 @media (max-width: 850px) {
   .intro { min-height: 470px; }
-  .intro-art { right: -17%; }
+  .intro-art { right: -6%; transform: translateY(-50%) scale(.72); }
 }
 
 @media (max-width: 560px) {
