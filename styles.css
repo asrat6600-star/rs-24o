@@ -543,9 +543,9 @@ h2 {
 
 @media (max-width: 560px) {
   .topbar { padding-right: 2px; padding-left: 2px; }
-  .intro { min-height: 625px; }
-  .intro-copy { padding-top: 40px; }
-  h1 { font-size: 52px; letter-spacing: -3.5px; }
+  .intro { min-height: 600px; }
+  .intro-copy { padding-top: 34px; }
+  h1 { font-size: 45px; letter-spacing: -3px; line-height: 1.04; }
   .holiday-pill { margin-bottom: 15px; font-size: 8px; }
   .intro-art { bottom: -42px; }
   .intro-note { color: #edf0df; }
