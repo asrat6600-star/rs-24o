@@ -1,4 +1,4 @@
-const members = [
+const defaultMembers = [
   { id: "aizere", name: "Айзере", role: "Топ мүшесі", bio: "Бұл профильді Айзеренің қысқаша таныстыруымен толықтырыңыз.", interests: ["Қызығушылығыңызды қосыңыз"] },
   { id: "dako", name: "Дако", role: "Топ мүшесі", bio: "Бұл профильді Даконың қысқаша таныстыруымен толықтырыңыз.", interests: ["Қызығушылығыңызды қосыңыз"] },
   { id: "nurbakyt", name: "Нурбакыт", role: "Топ мүшесі", bio: "Бұл профильді Нурбакыттың қысқаша таныстыруымен толықтырыңыз.", interests: ["Қызығушылығыңызды қосыңыз"] },
@@ -10,10 +10,13 @@ const members = [
   { id: "aiym", name: "Айым", role: "Топ мүшесі", bio: "Бұл профильді Айымның қысқаша таныстыруымен толықтырыңыз.", interests: ["Қызығушылығыңызды қосыңыз"] },
   { id: "alfiya", name: "Альфия", role: "Топ мүшесі", bio: "Бұл профильді Альфияның қысқаша таныстыруымен толықтырыңыз.", interests: ["Қызығушылығыңызды қосыңыз"] },
 ];
+let members = defaultMembers.map((member) => ({ ...member, avatarDataUrl: null }));
 
 const memberGrid = document.querySelector("#member-grid");
 const dialog = document.querySelector("#member-dialog");
 const dialogAvatar = document.querySelector("#dialog-avatar");
+const dialogAvatarInitial = document.querySelector("#dialog-avatar-initial");
+const dialogAvatarPhoto = document.querySelector("#dialog-avatar-photo");
 const dialogName = document.querySelector("#dialog-name");
 const dialogRole = document.querySelector("#dialog-role");
 const dialogBio = document.querySelector("#dialog-bio");
@@ -32,11 +35,27 @@ const adminPasswordInput = document.querySelector("#admin-password");
 const adminLoginSubmit = document.querySelector("#admin-login-submit");
 const adminStatus = document.querySelector("#admin-status");
 const adminLock = document.querySelector("#admin-lock");
+const adminPanel = document.querySelector("#admin-panel");
+const adminMemberSelect = document.querySelector("#admin-member-select");
+const adminAddMember = document.querySelector("#admin-add-member");
+const adminMemberForm = document.querySelector("#admin-member-form");
+const adminMemberName = document.querySelector("#admin-member-name");
+const adminMemberRole = document.querySelector("#admin-member-role");
+const adminMemberBio = document.querySelector("#admin-member-bio");
+const adminMemberInterests = document.querySelector("#admin-member-interests");
+const adminMemberPhoto = document.querySelector("#admin-member-photo");
+const adminPhotoPreview = document.querySelector("#admin-photo-preview");
+const adminRemovePhoto = document.querySelector("#admin-remove-photo");
+const adminMemberSave = document.querySelector("#admin-member-save");
+const adminMemberDelete = document.querySelector("#admin-member-delete");
 
 let activeMember = null;
 let commentsRequestId = 0;
 let currentComments = [];
 let adminPassword = null;
+let editingMemberId = null;
+let selectedAvatarDataUrl = null;
+let avatarSelectionToken = 0;
 
 function getSupabaseConfig() {
   const config = window.RS24O_SUPABASE_CONFIG;
@@ -94,12 +113,217 @@ function getSupabaseErrorMessage(error) {
 function getAdminErrorMessage(error) {
   const code = String(error?.code || "");
   if (code === "42501") return "Құпиясөз қате немесе уақытша бұғатталған.";
-  if (code === "22023") return "Пікір мәтіні 1–400 таңба болуы керек.";
-  if (code === "P0002") return "Пікір табылмады. Тізімді жаңартып көріңіз.";
+  if (code === "22023") return "Адам мәліметі немесе фото өлшемі жарамсыз.";
+  if (code === "23505") return "Бұл адам бұрыннан бар. Тізімнен таңдаңыз.";
+  if (code === "P0002") return "Адам не пікір табылмады. Тізімді жаңартып көріңіз.";
   if (code === "PGRST202" || code === "42883") {
     return "Әкімші функциялары табылмады. Supabase-тағы жаңартылған SQL сұрауын орындаңыз.";
   }
+  if (code === "PGRST205" || code === "42P01") {
+    return "Адамдар кестесі табылмады. Supabase-тағы жаңартылған SQL сұрауын орындаңыз.";
+  }
   return "Әкімші әрекеті орындалмады. Интернет байланысын тексеріп, қайталап көріңіз.";
+}
+
+function mapMemberRow(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    role: row.role,
+    bio: row.bio,
+    interests: Array.isArray(row.interests) ? row.interests : [],
+    avatarDataUrl: row.avatar_data_url || null,
+  };
+}
+
+function renderMemberDetails(member, index) {
+  dialogAvatar.className = `dialog-avatar tone-${index % 5}`;
+  dialogAvatarInitial.textContent = member.name.charAt(0);
+  dialogAvatarPhoto.hidden = !member.avatarDataUrl;
+  if (member.avatarDataUrl) dialogAvatarPhoto.src = member.avatarDataUrl;
+  else dialogAvatarPhoto.removeAttribute("src");
+  dialogName.textContent = member.name;
+  dialogRole.textContent = member.role;
+  dialogBio.textContent = member.bio || "Бұл профильге қысқаша мәлімет әлі қосылмаған.";
+  dialogInterests.replaceChildren();
+  member.interests.forEach((interest) => {
+    const chip = document.createElement("span");
+    chip.className = "interest-chip";
+    chip.textContent = interest;
+    dialogInterests.append(chip);
+  });
+}
+
+function renderMemberCards() {
+  memberGrid.replaceChildren();
+  members.forEach((member, index) => {
+    const card = document.createElement("button");
+    card.className = "member-card";
+    card.type = "button";
+    card.setAttribute("aria-haspopup", "dialog");
+    card.setAttribute("aria-label", `${member.name} профілін ашу`);
+
+    const top = document.createElement("span");
+    top.className = "card-top";
+    const avatar = document.createElement("span");
+    avatar.className = "member-avatar";
+    avatar.setAttribute("aria-hidden", "true");
+    const initial = document.createElement("span");
+    initial.className = "avatar-initial";
+    initial.textContent = member.name.charAt(0);
+    const photo = document.createElement("img");
+    photo.className = "avatar-photo";
+    photo.alt = "";
+    photo.hidden = !member.avatarDataUrl;
+    if (member.avatarDataUrl) photo.src = member.avatarDataUrl;
+    avatar.append(initial, photo);
+
+    const memberIndex = document.createElement("span");
+    memberIndex.className = "member-index";
+    memberIndex.textContent = String(index + 1).padStart(2, "0");
+    top.append(avatar, memberIndex);
+
+    const name = document.createElement("span");
+    name.className = "member-name";
+    name.textContent = member.name;
+    const caption = document.createElement("span");
+    caption.className = "member-caption";
+    caption.textContent = "Профильді көру";
+    const arrow = document.createElement("span");
+    arrow.className = "card-arrow";
+    arrow.setAttribute("aria-hidden", "true");
+    arrow.textContent = "↗";
+    card.append(top, name, caption, arrow);
+
+    card.addEventListener("click", () => {
+      activeMember = member;
+      renderMemberDetails(member, index);
+      dialog.showModal();
+      void loadComments(member);
+    });
+    memberGrid.append(card);
+  });
+}
+
+async function loadMembers(reportErrors = false) {
+  try {
+    const client = await getSupabaseClient();
+    if (!client) return false;
+    const { data: rows, error } = await client
+      .from("group_members")
+      .select("id, name, role, bio, interests, avatar_data_url, sort_order, created_at")
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true });
+    if (error) throw error;
+
+    members = rows.map(mapMemberRow);
+    renderMemberCards();
+    if (activeMember) {
+      const updatedMember = members.find((member) => member.id === activeMember.id);
+      if (!updatedMember) {
+        activeMember = null;
+        if (dialog.open) dialog.close();
+      } else {
+        activeMember = updatedMember;
+        renderMemberDetails(updatedMember, members.indexOf(updatedMember));
+      }
+    }
+    return true;
+  } catch (error) {
+    console.error("Could not load group members.", error);
+    if (reportErrors) setAdminStatus(getAdminErrorMessage(error), "error");
+    return false;
+  }
+}
+
+function populateAdminMemberSelect(selectedId = "") {
+  adminMemberSelect.replaceChildren();
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "Адамды таңда...";
+  adminMemberSelect.append(placeholder);
+  members.forEach((member) => {
+    const option = document.createElement("option");
+    option.value = member.id;
+    option.textContent = member.name;
+    adminMemberSelect.append(option);
+  });
+  adminMemberSelect.value = selectedId;
+}
+
+function setAdminPhotoPreview(dataUrl) {
+  selectedAvatarDataUrl = dataUrl || null;
+  adminPhotoPreview.hidden = !selectedAvatarDataUrl;
+  if (selectedAvatarDataUrl) adminPhotoPreview.src = selectedAvatarDataUrl;
+  else adminPhotoPreview.removeAttribute("src");
+  adminRemovePhoto.hidden = !selectedAvatarDataUrl;
+}
+
+function resetAdminMemberForm() {
+  editingMemberId = null;
+  avatarSelectionToken += 1;
+  adminMemberForm.reset();
+  adminMemberRole.value = "Топ мүшесі";
+  adminMemberSelect.value = "";
+  adminMemberDelete.hidden = true;
+  adminMemberSave.textContent = "Адамды қосу";
+  setAdminPhotoPreview(null);
+}
+
+function fillAdminMemberForm(member) {
+  editingMemberId = member.id;
+  avatarSelectionToken += 1;
+  adminMemberPhoto.value = "";
+  adminMemberSelect.value = member.id;
+  adminMemberName.value = member.name;
+  adminMemberRole.value = member.role;
+  adminMemberBio.value = member.bio;
+  adminMemberInterests.value = member.interests.join(", ");
+  adminMemberDelete.hidden = false;
+  adminMemberSave.textContent = "Өзгерісті сақтау";
+  setAdminPhotoPreview(member.avatarDataUrl);
+}
+
+function createMemberId() {
+  const randomPart = window.crypto?.randomUUID
+    ? window.crypto.randomUUID().replace(/-/g, "")
+    : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+  return `member-${randomPart}`;
+}
+
+async function compressMemberPhoto(file) {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    throw new Error("Фото JPG, PNG немесе WebP болуы керек.");
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    throw new Error("Фотоның бастапқы көлемі 8 МБ-тан аспасын.");
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error("Фотоны ашу мүмкін болмады."));
+      image.src = objectUrl;
+    });
+
+    const scale = Math.min(1, 512 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Фотоны өңдеу мүмкін болмады.");
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    for (const quality of [0.82, 0.68, 0.54, 0.4]) {
+      const dataUrl = canvas.toDataURL("image/jpeg", quality);
+      if (dataUrl.length <= 350000) return dataUrl;
+    }
+    throw new Error("Бұл фотоны кішірейту мүмкін болмады. Басқа фото таңдаңыз.");
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
 }
 
 async function updateComment(comment, member) {
@@ -253,55 +477,8 @@ async function loadComments(member) {
   }
 }
 
-members.forEach((member, index) => {
-  const card = document.createElement("button");
-  card.className = "member-card";
-  card.type = "button";
-  card.setAttribute("aria-haspopup", "dialog");
-  card.setAttribute("aria-label", `${member.name} профилін ашу`);
-
-  const top = document.createElement("span");
-  top.className = "card-top";
-  const avatar = document.createElement("span");
-  avatar.className = "member-avatar";
-  avatar.setAttribute("aria-hidden", "true");
-  avatar.textContent = member.name.charAt(0);
-  const memberIndex = document.createElement("span");
-  memberIndex.className = "member-index";
-  memberIndex.textContent = String(index + 1).padStart(2, "0");
-  top.append(avatar, memberIndex);
-
-  const name = document.createElement("span");
-  name.className = "member-name";
-  name.textContent = member.name;
-  const caption = document.createElement("span");
-  caption.className = "member-caption";
-  caption.textContent = "Профильді көру";
-  const arrow = document.createElement("span");
-  arrow.className = "card-arrow";
-  arrow.setAttribute("aria-hidden", "true");
-  arrow.textContent = "↗";
-  card.append(top, name, caption, arrow);
-
-  card.addEventListener("click", () => {
-    activeMember = member;
-    dialogAvatar.className = `dialog-avatar tone-${index % 5}`;
-    dialogAvatar.textContent = member.name.charAt(0);
-    dialogName.textContent = member.name;
-    dialogRole.textContent = member.role;
-    dialogBio.textContent = member.bio;
-    dialogInterests.replaceChildren();
-    member.interests.forEach((interest) => {
-      const chip = document.createElement("span");
-      chip.className = "interest-chip";
-      chip.textContent = interest;
-      dialogInterests.append(chip);
-    });
-    dialog.showModal();
-    void loadComments(member);
-  });
-  memberGrid.append(card);
-});
+renderMemberCards();
+void loadMembers();
 
 commentInput.addEventListener("input", () => {
   commentCount.textContent = `${commentInput.value.length} / 400`;
@@ -342,14 +519,140 @@ dialog.addEventListener("click", (event) => {
   if (event.target === dialog) dialog.close();
 });
 
+adminMemberSelect.addEventListener("change", () => {
+  const member = members.find((item) => item.id === adminMemberSelect.value);
+  if (member) fillAdminMemberForm(member);
+  else resetAdminMemberForm();
+});
+
+adminAddMember.addEventListener("click", () => {
+  resetAdminMemberForm();
+  setAdminStatus("Жаңа адамның мәліметін толтыр.");
+  adminMemberName.focus();
+});
+
+adminMemberPhoto.addEventListener("change", async () => {
+  const file = adminMemberPhoto.files?.[0];
+  if (!file) return;
+  const token = ++avatarSelectionToken;
+  setAdminStatus("Фото кішірейтіліп жатыр...");
+  try {
+    const dataUrl = await compressMemberPhoto(file);
+    if (token !== avatarSelectionToken) return;
+    setAdminPhotoPreview(dataUrl);
+    setAdminStatus("Фото дайын.");
+  } catch (error) {
+    if (token !== avatarSelectionToken) return;
+    adminMemberPhoto.value = "";
+    setAdminStatus(error.message, "error");
+  }
+});
+
+adminRemovePhoto.addEventListener("click", () => {
+  avatarSelectionToken += 1;
+  adminMemberPhoto.value = "";
+  setAdminPhotoPreview(null);
+});
+
+adminMemberForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const name = adminMemberName.value.trim();
+  const role = adminMemberRole.value.trim();
+  const bio = adminMemberBio.value.trim();
+  const interests = adminMemberInterests.value
+    .split(/[,\n]/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+  if (!name || !role || name.length > 50 || role.length > 60 || bio.length > 500) {
+    setAdminStatus("Аты, рөлі немесе мәліметі жарамсыз.", "error");
+    return;
+  }
+  if (interests.length > 8 || interests.some((item) => item.length > 40)) {
+    setAdminStatus("8-ге дейін қызығушылық жаз. Әрқайсысы 40 таңбадан аспасын.", "error");
+    return;
+  }
+
+  const editingId = editingMemberId;
+  const targetId = editingId || createMemberId();
+  adminMemberSave.disabled = true;
+  setAdminStatus("Адамның мәліметі сақталып жатыр...");
+  try {
+    const client = await getSupabaseClient();
+    if (!client || !adminPassword) return;
+    const rpcName = editingId ? "admin_update_member" : "admin_create_member";
+    const args = {
+      p_candidate: adminPassword,
+      p_member_name: name,
+      p_bio: bio,
+      p_role: role,
+      p_interests: interests,
+      p_avatar_data_url: selectedAvatarDataUrl,
+    };
+    if (editingId) args.p_target_id = editingId;
+    else args.p_member_id = targetId;
+
+    const { data, error } = await client.rpc(rpcName, args);
+    if (error) throw error;
+    if (data !== true) {
+      closeAdminSession("Құпиясөз жарамсыз немесе уақытша бұғатталған.", "error");
+      return;
+    }
+
+    if (!await loadMembers(true)) return;
+    populateAdminMemberSelect(targetId);
+    const savedMember = members.find((member) => member.id === targetId);
+    if (savedMember) fillAdminMemberForm(savedMember);
+    setAdminStatus(editingId ? "Адам мәліметі жаңартылды." : "Жаңа адам қосылды.", "loaded");
+  } catch (error) {
+    console.error("Could not save group member.", error);
+    setAdminStatus(getAdminErrorMessage(error), "error");
+  } finally {
+    adminMemberSave.disabled = false;
+  }
+});
+
+adminMemberDelete.addEventListener("click", async () => {
+  const member = members.find((item) => item.id === editingMemberId);
+  if (!member || !window.confirm(`${member.name} адамын және оның пікірлерін өшіресің бе?`)) return;
+
+  adminMemberDelete.disabled = true;
+  setAdminStatus("Адам өшіріліп жатыр...");
+  try {
+    const client = await getSupabaseClient();
+    if (!client || !adminPassword) return;
+    const { data, error } = await client.rpc("admin_delete_member", {
+      p_candidate: adminPassword,
+      p_target_id: member.id,
+    });
+    if (error) throw error;
+    if (data !== true) {
+      closeAdminSession("Құпиясөз жарамсыз немесе уақытша бұғатталған.", "error");
+      return;
+    }
+
+    if (!await loadMembers(true)) return;
+    populateAdminMemberSelect();
+    resetAdminMemberForm();
+    setAdminStatus("Адам және оның пікірлері өшірілді.", "loaded");
+  } catch (error) {
+    console.error("Could not delete group member.", error);
+    setAdminStatus(getAdminErrorMessage(error), "error");
+  } finally {
+    adminMemberDelete.disabled = false;
+  }
+});
+
 adminToggle.addEventListener("click", () => {
   if (adminPassword) {
     adminPasswordInput.value = "";
     adminLoginForm.hidden = true;
+    adminPanel.hidden = false;
     adminLock.hidden = false;
     setAdminStatus("Әкімші режимі қосулы.");
   } else {
     adminLoginForm.hidden = false;
+    adminPanel.hidden = true;
     adminLock.hidden = true;
     adminPasswordInput.value = "";
     setAdminStatus("");
@@ -392,8 +695,15 @@ adminLoginForm.addEventListener("submit", async (event) => {
 
     adminPassword = candidate;
     adminPasswordInput.value = "";
+    if (!await loadMembers(true)) {
+      adminPassword = null;
+      return;
+    }
     adminLoginForm.hidden = true;
+    adminPanel.hidden = false;
     adminLock.hidden = false;
+    populateAdminMemberSelect();
+    resetAdminMemberForm();
     setAdminStatus("Әкімші режимі қосылды.");
     renderComments(currentComments);
   } catch (error) {
@@ -413,6 +723,7 @@ function closeAdminSession(message, state = "") {
   adminPassword = null;
   adminPasswordInput.value = "";
   adminLoginForm.hidden = false;
+  adminPanel.hidden = true;
   adminLock.hidden = true;
   setAdminStatus(message, state);
   renderComments(currentComments);

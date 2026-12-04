@@ -74,7 +74,10 @@
 
     <dialog class="member-dialog" id="member-dialog" aria-labelledby="dialog-name">
       <button class="dialog-close" type="button" aria-label="Жабу">×</button>
-      <div class="dialog-avatar" id="dialog-avatar" aria-hidden="true"></div>
+      <div class="dialog-avatar" id="dialog-avatar" aria-hidden="true">
+        <span id="dialog-avatar-initial"></span>
+        <img id="dialog-avatar-photo" alt="" hidden>
+      </div>
       <p class="dialog-kicker">RS 24o · ТОП МҮШЕСІ</p>
       <h2 id="dialog-name"></h2>
       <p class="dialog-role" id="dialog-role"></p>
@@ -114,6 +117,33 @@
         <button class="comment-submit" id="admin-login-submit" type="submit">Әкімші мәзірін ашу</button>
       </form>
       <p class="comment-status" id="admin-status" role="status" aria-live="polite"></p>
+      <section class="admin-panel" id="admin-panel" hidden>
+        <label for="admin-member-select">Өзгертетін адамды таңда</label>
+        <select id="admin-member-select">
+          <option value="">Адамды таңда...</option>
+        </select>
+        <button class="comment-admin-action" id="admin-add-member" type="button">+ Жаңа адам қосу</button>
+        <form class="admin-member-form" id="admin-member-form">
+          <label for="admin-member-name">Аты</label>
+          <input id="admin-member-name" type="text" maxlength="50" required>
+          <label for="admin-member-role">Рөлі</label>
+          <input id="admin-member-role" type="text" maxlength="60" value="Топ мүшесі" required>
+          <label for="admin-member-bio">Қысқаша мәлімет</label>
+          <textarea id="admin-member-bio" maxlength="500" rows="3"></textarea>
+          <label for="admin-member-interests">Қызығушылықтары (үтірмен бөліп жаз)</label>
+          <input id="admin-member-interests" type="text" maxlength="300">
+          <label for="admin-member-photo">Аватарға фото</label>
+          <input id="admin-member-photo" type="file" accept="image/jpeg,image/png,image/webp">
+          <div class="admin-photo-preview">
+            <img id="admin-photo-preview" alt="Таңдалған аватар" hidden>
+            <button class="comment-admin-action" id="admin-remove-photo" type="button" hidden>Фотоны алып тастау</button>
+          </div>
+          <div class="admin-member-actions">
+            <button class="comment-submit" id="admin-member-save" type="submit">Сақтау</button>
+            <button class="comment-admin-action delete" id="admin-member-delete" type="button" hidden>Адамды өшіру</button>
+          </div>
+        </form>
+      </section>
       <button class="comment-submit admin-lock" id="admin-lock" type="button" hidden>Әкімші режимін жабу</button>
     </dialog>
   </body>

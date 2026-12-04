@@ -239,16 +239,20 @@ h2 {
 .card-top { display: flex; align-items: center; justify-content: space-between; }
 
 .member-avatar {
+  position: relative;
   display: grid;
   width: 46px;
   height: 46px;
   place-items: center;
+  overflow: hidden;
   border-radius: 50%;
   color: var(--green);
   font-family: var(--serif);
   font-size: 22px;
   font-style: italic;
 }
+.avatar-photo { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.avatar-initial { position: relative; z-index: 1; }
 
 .member-card:nth-child(5n + 1) .member-avatar, .dialog-avatar.tone-0 { background: #e5e9db; }
 .member-card:nth-child(5n + 2) .member-avatar, .dialog-avatar.tone-1 { background: #eee2d5; color: #805b3d; }
@@ -302,7 +306,27 @@ h2 {
 .admin-login-form input:focus { border-color: #8ca795; outline: 2px solid rgba(36, 93, 73, .13); }
 .admin-login-form .comment-submit { justify-self: start; margin-top: 5px; }
 .admin-lock { margin-top: 10px; }
-.dialog-avatar { display: grid; width: 68px; height: 68px; place-items: center; border-radius: 50%; font-family: var(--serif); font-size: 31px; font-style: italic; }
+.admin-panel { display: grid; gap: 10px; }
+.admin-panel[hidden] { display: none; }
+.admin-panel > label, .admin-member-form label { color: #58665c; font-size: 10px; font-weight: 700; }
+.admin-panel select, .admin-member-form input:not([type="file"]), .admin-member-form textarea {
+  width: 100%;
+  padding: 10px 11px;
+  border: 1px solid #dfe1d8;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, .55);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+.admin-member-form { display: grid; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.admin-member-form textarea { resize: vertical; line-height: 1.5; }
+.admin-member-form input[type="file"] { max-width: 100%; color: #58665c; font-size: 10px; }
+.admin-photo-preview { display: flex; align-items: center; gap: 10px; min-height: 42px; }
+.admin-photo-preview img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
+.admin-member-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.dialog-avatar { position: relative; display: grid; width: 68px; height: 68px; place-items: center; overflow: hidden; border-radius: 50%; font-family: var(--serif); font-size: 31px; font-style: italic; }
+.dialog-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 .dialog-kicker, .dialog-label { color: #78867c; font-size: 9px; font-weight: 700; letter-spacing: 1.5px; }
 .dialog-kicker { margin: 23px 0 8px; }
 .member-dialog h2 { font-size: 34px; }
