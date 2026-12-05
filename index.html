@@ -9,9 +9,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=unified-design-2026-v2">
+    <link rel="stylesheet" href="styles.css?v=rs24o-motion-logo-v1">
     <script src="supabase-config.js" defer></script>
-    <script src="script.js?v=photo-original-2026" defer></script>
+    <script src="script.js?v=rs24o-motion-logo-v1" defer></script>
   </head>
   <body>
     <div class="page-shell">
@@ -52,6 +52,24 @@
           </div>
           <div class="intro-note"><span>✦</span><span>Жаңа жыл · Жаңа естеліктер</span></div>
         </section>
+
+        <div class="group-highlights" aria-label="RS 24o ерекшеліктері">
+          <div class="highlight-card">
+            <span class="highlight-icon" aria-hidden="true">✦</span>
+            <span class="highlight-value" id="group-member-count">10</span>
+            <span class="highlight-label">топ мүшесі</span>
+          </div>
+          <div class="highlight-card">
+            <span class="highlight-icon" aria-hidden="true">♡</span>
+            <span class="highlight-value">Аноним</span>
+            <span class="highlight-label">пікірлер</span>
+          </div>
+          <a class="highlight-card" href="#photo-wall">
+            <span class="highlight-icon" aria-hidden="true">▧</span>
+            <span class="highlight-value">Ортақ фото</span>
+            <span class="highlight-label">естелік тақтасы</span>
+          </a>
+        </div>
 
         <section class="members-section" id="members" aria-labelledby="members-title">
           <div class="section-heading">
@@ -162,6 +180,24 @@
       </form>
       <p class="comment-status" id="admin-status" role="status" aria-live="polite"></p>
       <section class="admin-panel" id="admin-panel" hidden>
+        <form class="admin-logo-form" id="admin-logo-form">
+          <div class="admin-logo-heading">
+            <div>
+              <h3>RS белгішесі</h3>
+              <p>Сайттың дөңгелек белгішесіне өз фотоңды қой.</p>
+            </div>
+            <div class="admin-logo-preview">
+              <span id="admin-logo-fallback" aria-hidden="true">rs</span>
+              <img id="admin-logo-preview" alt="Белгіше фотосының көрінісі" hidden>
+            </div>
+          </div>
+          <label for="admin-logo-input">Белгіше фотосын таңда</label>
+          <input id="admin-logo-input" type="file" accept="image/jpeg,image/png,image/webp">
+          <div class="admin-member-actions">
+            <button class="comment-submit" id="admin-logo-save" type="submit">Белгішені сақтау</button>
+            <button class="comment-admin-action" id="admin-logo-reset" type="button" hidden>Бастапқы RS-ке қайтару</button>
+          </div>
+        </form>
         <label for="admin-member-select">Өзгертетін адамды таңда</label>
         <select id="admin-member-select">
           <option value="">Адамды таңда...</option>

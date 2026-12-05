@@ -13,6 +13,7 @@ const defaultMembers = [
 let members = defaultMembers.map((member) => ({ ...member, avatarDataUrl: null }));
 
 const memberGrid = document.querySelector("#member-grid");
+const groupMemberCount = document.querySelector("#group-member-count");
 const dialog = document.querySelector("#member-dialog");
 const dialogAvatar = document.querySelector("#dialog-avatar");
 const dialogAvatarInitial = document.querySelector("#dialog-avatar-initial");
@@ -34,6 +35,13 @@ const adminLoginForm = document.querySelector("#admin-login-form");
 const adminPasswordInput = document.querySelector("#admin-password");
 const adminLoginSubmit = document.querySelector("#admin-login-submit");
 const adminStatus = document.querySelector("#admin-status");
+const adminLogoForm = document.querySelector("#admin-logo-form");
+const adminLogoInput = document.querySelector("#admin-logo-input");
+const adminLogoPreview = document.querySelector("#admin-logo-preview");
+const adminLogoFallback = document.querySelector("#admin-logo-fallback");
+const adminLogoReset = document.querySelector("#admin-logo-reset");
+const adminLogoSave = document.querySelector("#admin-logo-save");
+const brandMarks = document.querySelectorAll(".brand-mark");
 const adminLock = document.querySelector("#admin-lock");
 const adminPanel = document.querySelector("#admin-panel");
 const adminMemberSelect = document.querySelector("#admin-member-select");
@@ -73,10 +81,32 @@ let adminPassword = null;
 let editingMemberId = null;
 let selectedAvatarDataUrl = null;
 let avatarSelectionToken = 0;
+let savedSiteLogoDataUrl = null;
+let selectedSiteLogoDataUrl = null;
+let logoSelectionToken = 0;
 const sharedPhotoPageSize = 24;
 const sharedPhotoMaxBytes = 8 * 1024 * 1024;
 const sharedPhotoMaxLength = 11200000;
 const sharedPhotoPreviewMaxLength = 180000;
+const scrollRevealObserver = "IntersectionObserver" in window
+  && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  ? new IntersectionObserver((entries, observer) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add("is-visible");
+      observer.unobserve(entry.target);
+    });
+  }, { threshold: 0.12, rootMargin: "0px 0px -24px 0px" })
+  : null;
+
+function revealOnScroll(element) {
+  if (!scrollRevealObserver) {
+    element.classList.add("is-visible");
+    return;
+  }
+  element.classList.add("scroll-reveal");
+  scrollRevealObserver.observe(element);
+}
 
 function getSupabaseConfig() {
   const config = window.RS24O_SUPABASE_CONFIG;
@@ -141,7 +171,7 @@ function getAdminErrorMessage(error) {
     return "Әкімші функциялары табылмады. Supabase-тағы жаңартылған SQL сұрауын орындаңыз.";
   }
   if (code === "PGRST205" || code === "42P01") {
-    return "Адамдар кестесі табылмады. Supabase-тағы жаңартылған SQL сұрауын орындаңыз.";
+    return "Supabase кестесі табылмады. Supabase-тағы жаңартылған SQL сұрауын орындаңыз.";
   }
   return "Әкімші әрекеті орындалмады. Интернет байланысын тексеріп, қайталап көріңіз.";
 }
@@ -185,9 +215,11 @@ function renderMemberDetails(member, index) {
 
 function renderMemberCards() {
   memberGrid.replaceChildren();
+  groupMemberCount.textContent = String(members.length);
   members.forEach((member, index) => {
     const card = document.createElement("button");
     card.className = "member-card";
+    revealOnScroll(card);
     card.type = "button";
     card.setAttribute("aria-haspopup", "dialog");
     card.setAttribute("aria-label", `${member.name} профілін ашу`);
@@ -365,6 +397,51 @@ function compressMemberPhoto(file) {
     qualities: [0.82, 0.68, 0.54, 0.4],
     oversizedMessage: "Бұл фотоны кішірейту мүмкін болмады. Басқа фото таңдаңыз.",
   });
+}
+
+function renderSiteLogo(dataUrl) {
+  brandMarks.forEach((mark) => {
+    mark.replaceChildren();
+    mark.classList.toggle("has-logo", Boolean(dataUrl));
+    if (!dataUrl) {
+      mark.textContent = "rs";
+      return;
+    }
+    const image = document.createElement("img");
+    image.src = dataUrl;
+    image.alt = "";
+    mark.append(image);
+  });
+}
+
+function setAdminLogoPreview(dataUrl) {
+  selectedSiteLogoDataUrl = dataUrl || null;
+  adminLogoPreview.hidden = !selectedSiteLogoDataUrl;
+  adminLogoFallback.hidden = Boolean(selectedSiteLogoDataUrl);
+  if (selectedSiteLogoDataUrl) adminLogoPreview.src = selectedSiteLogoDataUrl;
+  else adminLogoPreview.removeAttribute("src");
+  adminLogoReset.hidden = !selectedSiteLogoDataUrl;
+}
+
+async function loadSiteLogo() {
+  try {
+    const client = await getSupabaseClient();
+    if (!client) return false;
+    const { data, error } = await client
+      .from("site_settings")
+      .select("logo_data_url")
+      .eq("singleton", true)
+      .maybeSingle();
+    if (error) throw error;
+
+    savedSiteLogoDataUrl = data?.logo_data_url || null;
+    renderSiteLogo(savedSiteLogoDataUrl);
+    setAdminLogoPreview(savedSiteLogoDataUrl);
+    return true;
+  } catch (error) {
+    console.error("Could not load the site logo.", error);
+    return false;
+  }
 }
 
 function compressSharedPhotoPreview(file) {
@@ -584,6 +661,7 @@ function renderSharedPhotos() {
   sharedPhotos.forEach((photo) => {
     const card = document.createElement("figure");
     card.className = "photo-card";
+    revealOnScroll(card);
     const preview = document.createElement("button");
     preview.className = "photo-card-preview";
     preview.type = "button";
@@ -750,7 +828,10 @@ async function deleteSharedPhoto(photo, button) {
   }
 }
 
+document.querySelectorAll(".group-highlights, .section-heading, .bottom-note, .photo-wall-board")
+  .forEach(revealOnScroll);
 renderMemberCards();
+void loadSiteLogo();
 void loadMembers();
 void loadSharedPhotos();
 
@@ -965,6 +1046,70 @@ adminMemberDelete.addEventListener("click", async () => {
     setAdminStatus(getAdminErrorMessage(error), "error");
   } finally {
     adminMemberDelete.disabled = false;
+  }
+});
+
+adminLogoInput.addEventListener("change", async () => {
+  const file = adminLogoInput.files?.[0];
+  if (!file) return;
+  const token = ++logoSelectionToken;
+  setAdminStatus("Белгіше фотосы дайындалып жатыр...");
+  try {
+    const dataUrl = await compressMemberPhoto(file);
+    if (token !== logoSelectionToken) return;
+    setAdminLogoPreview(dataUrl);
+    setAdminStatus("Фото көрінісі дайын. Оны сақтау үшін батырманы бас.", "loaded");
+  } catch (error) {
+    if (token !== logoSelectionToken) return;
+    adminLogoInput.value = "";
+    setAdminStatus(
+      error instanceof Error ? error.message : getAdminErrorMessage(error),
+      "error",
+    );
+  }
+});
+
+adminLogoReset.addEventListener("click", () => {
+  logoSelectionToken += 1;
+  adminLogoInput.value = "";
+  setAdminLogoPreview(null);
+  setAdminStatus("Бастапқы RS белгішесі таңдалды. Өзгерісті сақтау үшін батырманы бас.");
+});
+
+adminLogoForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!adminPassword) return;
+  if (selectedSiteLogoDataUrl === savedSiteLogoDataUrl) {
+    setAdminStatus("Белгіше өзгерген жоқ.");
+    return;
+  }
+
+  adminLogoSave.disabled = true;
+  setAdminStatus("RS белгішесі сақталып жатыр...", "loading");
+  try {
+    const client = await getSupabaseClient();
+    if (!client) {
+      setAdminStatus("Supabase баптауы табылмады.", "error");
+      return;
+    }
+    const { data, error } = await client.rpc("admin_update_site_logo", {
+      candidate: adminPassword,
+      replacement: selectedSiteLogoDataUrl,
+    });
+    if (error) throw error;
+    if (data !== true) {
+      closeAdminSession("Құпиясөз жарамсыз немесе уақытша бұғатталған.", "error");
+      return;
+    }
+    savedSiteLogoDataUrl = selectedSiteLogoDataUrl;
+    renderSiteLogo(savedSiteLogoDataUrl);
+    adminLogoInput.value = "";
+    setAdminStatus("RS белгішесі жаңартылды.", "loaded");
+  } catch (error) {
+    console.error("Could not save the site logo.", error);
+    setAdminStatus(getAdminErrorMessage(error), "error");
+  } finally {
+    adminLogoSave.disabled = false;
   }
 });
 

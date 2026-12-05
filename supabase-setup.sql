@@ -159,6 +159,31 @@ create policy "Anyone can add shared photos"
     and preview_data_url like 'data:image/jpeg;base64,%'
   );
 
+create table if not exists public.site_settings (
+  singleton boolean primary key default true check (singleton),
+  logo_data_url text check (
+    logo_data_url is null or (
+      char_length(logo_data_url) <= 350000
+      and logo_data_url like 'data:image/jpeg;base64,%'
+    )
+  )
+);
+
+insert into public.site_settings (singleton, logo_data_url)
+values (true, null)
+on conflict (singleton) do nothing;
+
+alter table public.site_settings enable row level security;
+revoke all on table public.site_settings from public, anon, authenticated;
+grant select on table public.site_settings to anon, authenticated;
+
+drop policy if exists "Public can read site settings" on public.site_settings;
+create policy "Public can read site settings"
+  on public.site_settings
+  for select
+  to anon, authenticated
+  using (true);
+
 create table if not exists private.admin_credentials (
   singleton boolean primary key default true check (singleton),
   password_hash text not null
@@ -238,6 +263,33 @@ begin
   end if;
 
   return false;
+end;
+$$;
+
+create or replace function public.admin_update_site_logo(candidate text, replacement text)
+returns boolean
+language plpgsql
+security definer
+set search_path = pg_catalog, extensions, private
+as $$
+begin
+  if not public.verify_admin_password(candidate) then
+    return false;
+  end if;
+
+  if replacement is not null and (
+    pg_catalog.char_length(replacement) > 350000
+    or replacement not like 'data:image/jpeg;base64,%'
+  ) then
+    raise exception 'Белгіше фотосының өлшемі тым үлкен немесе пішімі жарамсыз'
+      using errcode = '22023';
+  end if;
+
+  insert into public.site_settings (singleton, logo_data_url)
+    values (true, replacement)
+    on conflict (singleton) do update
+      set logo_data_url = excluded.logo_data_url;
+  return true;
 end;
 $$;
 
@@ -466,6 +518,7 @@ end;
 $$;
 
 revoke all on function public.verify_admin_password(text) from public, anon, authenticated;
+revoke all on function public.admin_update_site_logo(text, text) from public, anon, authenticated;
 revoke all on function public.admin_update_comment(text, uuid, text) from public, anon, authenticated;
 revoke all on function public.admin_delete_comment(text, uuid) from public, anon, authenticated;
 revoke all on function public.admin_delete_shared_photo(text, uuid) from public, anon, authenticated;
@@ -474,6 +527,7 @@ revoke all on function public.admin_update_member(text, text, text, text, text, 
 revoke all on function public.admin_delete_member(text, text) from public, anon, authenticated;
 
 grant execute on function public.verify_admin_password(text) to anon, authenticated;
+grant execute on function public.admin_update_site_logo(text, text) to anon, authenticated;
 grant execute on function public.admin_update_comment(text, uuid, text) to anon, authenticated;
 grant execute on function public.admin_delete_comment(text, uuid) to anon, authenticated;
 grant execute on function public.admin_delete_shared_photo(text, uuid) to anon, authenticated;
