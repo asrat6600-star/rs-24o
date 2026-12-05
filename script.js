@@ -54,6 +54,12 @@ const photoUploadSubmit = document.querySelector("#photo-upload-submit");
 const photoStatus = document.querySelector("#photo-status");
 const photoGrid = document.querySelector("#photo-grid");
 const photoLoadMore = document.querySelector("#photo-load-more");
+const photoViewer = document.querySelector("#photo-viewer");
+const photoViewerClose = document.querySelector("#photo-viewer-close");
+const photoViewerTitle = document.querySelector("#photo-viewer-title");
+const photoViewerImage = document.querySelector("#photo-viewer-image");
+const photoViewerDate = document.querySelector("#photo-viewer-date");
+const photoDownload = document.querySelector("#photo-download");
 
 let activeMember = null;
 let commentsRequestId = 0;
@@ -543,18 +549,17 @@ function renderSharedPhotos() {
   sharedPhotos.forEach((photo) => {
     const card = document.createElement("figure");
     card.className = "photo-card";
-    const link = document.createElement("a");
-    link.className = "photo-card-link";
-    link.href = photo.image_data_url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.setAttribute("aria-label", "Фотоны толық өлшемде ашу");
+    const preview = document.createElement("button");
+    preview.className = "photo-card-preview";
+    preview.type = "button";
+    preview.setAttribute("aria-label", "Фотоны толық өлшемде көру");
     const image = document.createElement("img");
     image.src = photo.image_data_url;
     image.alt = "RS 24o ортақ фото тақтасындағы сурет";
     image.loading = "lazy";
     image.decoding = "async";
-    link.append(image);
+    preview.append(image);
+    preview.addEventListener("click", () => openPhotoViewer(photo));
 
     const caption = document.createElement("figcaption");
     caption.className = "photo-card-caption";
@@ -569,7 +574,7 @@ function renderSharedPhotos() {
       date.textContent = "";
     }
     caption.append(label, date);
-    card.append(link, caption);
+    card.append(preview, caption);
 
     if (adminPassword) {
       const deleteButton = document.createElement("button");
@@ -583,6 +588,24 @@ function renderSharedPhotos() {
     photoGrid.append(card);
   });
   photoLoadMore.hidden = !sharedPhotosHasMore;
+}
+
+function formatPhotoDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.valueOf())) return "";
+  return date.toLocaleDateString("kk-KZ", { day: "numeric", month: "long", year: "numeric" });
+}
+
+function openPhotoViewer(photo) {
+  const dateLabel = formatPhotoDate(photo.created_at);
+  photoViewerTitle.textContent = dateLabel ? `Ортақ фото · ${dateLabel}` : "Ортақ фото";
+  photoViewerImage.src = photo.image_data_url;
+  photoViewerImage.alt = dateLabel ? `Ортақ фото, ${dateLabel}` : "RS 24o ортақ фотосы";
+  photoViewerDate.textContent = dateLabel;
+  photoViewerDate.dateTime = photo.created_at || "";
+  photoDownload.href = photo.image_data_url;
+  photoDownload.download = `rs24o-photo-${photo.id}.jpg`;
+  photoViewer.showModal();
 }
 
 async function loadSharedPhotos(loadMore = false) {
@@ -698,6 +721,14 @@ commentForm.addEventListener("submit", async (event) => {
 });
 
 photoLoadMore.addEventListener("click", () => void loadSharedPhotos(true));
+photoViewerClose.addEventListener("click", () => photoViewer.close());
+photoViewer.addEventListener("click", (event) => {
+  if (event.target === photoViewer) photoViewer.close();
+});
+photoViewer.addEventListener("close", () => {
+  photoViewerImage.removeAttribute("src");
+  photoDownload.removeAttribute("href");
+});
 
 photoUploadForm.addEventListener("submit", async (event) => {
   event.preventDefault();
