@@ -564,7 +564,7 @@ h2 {
   .holiday-pill { margin-bottom: 15px; font-size: 8px; }
   .eyebrow { margin-bottom: 18px; }
   .intro-description { max-width: 340px; font-size: 12px; }
-  .intro-art { top: auto; right: 50%; bottom: -38px; width: 285px; height: 285px; transform: translateX(50%) scale(.72); transform-origin: bottom center; }
+  .intro-art { top: auto; right: 50%; bottom: 0; width: 285px; height: 285px; transform: translateX(50%) scale(.72); transform-origin: bottom center; }
   .intro-note { right: 14px; bottom: 14px; gap: 8px; font-size: 8px; }
   .members-section { padding: 52px 14px 32px; }
   .section-heading { align-items: flex-end; gap: 12px; margin-bottom: 22px; }
