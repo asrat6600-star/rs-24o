@@ -263,3 +263,39 @@ dialog[open]::backdrop { animation: fade .35s ease both; }
   .curtain { display: none; }
   .char, .scroll-reveal { opacity: 1; transform: none; }
 }
+
+/* ---- настройки ---- */
+.settings-dialog h2 { font-size: 24px; margin-bottom: 18px; }
+.setting-name { margin: 14px 0 6px; font-weight: 700; }
+.segmented { display: flex; gap: 4px; padding: 4px; border-radius: 99px; background: var(--field); border: 1px solid var(--line); }
+.segmented button { flex: 1; min-height: 40px; border: 0; border-radius: 99px; background: none; color: var(--text); cursor: pointer; transition: background .25s, color .25s; }
+.segmented button[aria-pressed="true"] { background: var(--accent); color: #fff; font-weight: 700; }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.switch-row:first-of-type { margin-top: 10px; }
+.switch-row input { appearance: none; flex: 0 0 48px; width: 48px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 99px; background: radial-gradient(circle 11px at 14px 14px, #fff 98%, transparent) #a79bb0; cursor: pointer; }
+.switch-row input:checked { background: radial-gradient(circle 11px at 34px 14px, #fff 98%, transparent) var(--accent); }
+.settings-actions { display: grid; gap: 10px; margin-top: 18px; }
+.countdown { margin: 18px 0 0; color: var(--accent); font-weight: 700; }
+
+/* ---- выбор файла ---- */
+.file-picker { position: relative; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: 100%; cursor: pointer; }
+.file-picker input { position: absolute; left: 20px; bottom: 0; width: 1px; height: 1px; opacity: 0; }
+.file-button { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 9px 18px; border: 2px dashed var(--accent); border-radius: 99px; background: color-mix(in srgb, var(--accent) 9%, transparent); color: var(--text); font-size: 14px; font-weight: 700; transition: transform .25s; }
+.file-picker:hover .file-button { transform: translateY(-2px); }
+.file-picker input:focus-visible + .file-button { outline: 3px solid var(--sun); outline-offset: 3px; }
+.file-name { color: var(--soft); font-size: 13px; overflow-wrap: anywhere; }
+
+/* ---- тёмная тема ---- */
+:root[data-theme="dark"] { color-scheme: dark; --bg: #151030; --field: #1d1742; --panel: #261e52; --text: #f6f0ff; --soft: #bfb3e0; --accent: #d83a78; --ice: #6fd6ea; --line: rgba(200, 185, 255, .2); }
+:root[data-theme="dark"] body { background: radial-gradient(60rem 40rem at 100% 0, #46245a 0, transparent 60%), radial-gradient(55rem 45rem at 0 25%, #1b2f66 0, transparent 65%), var(--bg); }
+:root[data-theme="dark"] .group-highlights { background: rgba(38, 30, 82, .85); }
+:root[data-theme="dark"] .countdown, :root[data-theme="dark"] .brand-name span, :root[data-theme="dark"] .profile-section-heading, :root[data-theme="dark"] .member-card:hover .member-caption { color: #ff8fb8; }
+:root[data-theme="dark"] .error, :root[data-theme="dark"] .comment-admin-action.delete { color: #ff9a9a !important; }
+.photo-card { color: #3d2352; }
+
+/* выключатели */
+.no-snow .snowfall { display: none; }
+.no-motion *, .no-motion *::before, .no-motion *::after { animation: none !important; transition: none !important; }
+.no-motion .curtain { display: none; }
+.no-motion .char, .no-motion .scroll-reveal { opacity: 1; transform: none; }
+.confetti { position: fixed; top: -20px; z-index: 60; width: 9px; height: 14px; border-radius: 2px; pointer-events: none; }

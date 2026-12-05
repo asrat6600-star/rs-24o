@@ -6,12 +6,16 @@
     <meta name="theme-color" content="#fff4f8">
     <meta name="description" content="RS 24o — біздің топ мүшелерімен танысыңыз.">
     <title>RS 24o — Топ мүшелері</title>
+    <script>
+      try { document.documentElement.dataset.theme = localStorage.getItem("rs24o-theme") || "light"; } catch (e) {}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=cozy-light-v2">
+    <link rel="stylesheet" href="styles.css?v=settings-v1">
     <script src="supabase-config.js" defer></script>
     <script src="script.js?v=shared-art-logo-v1" defer></script>
+    <script src="ui.js?v=settings-v1" defer></script>
   </head>
   <body>
     <div class="curtain" aria-hidden="true"><span>RS 24o ✨</span></div>
@@ -24,7 +28,7 @@
         <div class="top-actions">
           <a class="top-link" href="#members">Біздің топ <span aria-hidden="true">↘</span></a>
           <a class="top-link" href="#photo-wall">Ортақ фото <span aria-hidden="true">↘</span></a>
-          <button class="admin-toggle" id="admin-toggle" type="button" aria-haspopup="dialog" aria-label="Әкімші мәзірін ашу" title="Әкімші мәзірі">
+          <button class="admin-toggle" id="settings-toggle" type="button" aria-haspopup="dialog" aria-label="Баптаулар" title="Баптаулар">
             <span aria-hidden="true">⚙</span>
           </button>
         </div>
@@ -36,6 +40,7 @@
             <h1 id="page-title">Жаңа жыл.<br>Бір топ.<br>Бір арман.</h1>
             <p class="intro-description">RS 24o тобының мерекелік бетіне қош келдің! Бірлігіміз — ең үлкен сыйлық.</p>
             <a class="explore-link" href="#members">Топпен танысу <span aria-hidden="true">↓</span></a>
+            <p class="countdown" id="countdown"></p>
           </div>
           <div class="intro-art" aria-hidden="true">
             <div class="art-orbit orbit-one"></div>
@@ -133,6 +138,32 @@
         <a class="back-top" href="#" aria-label="Беттің басына">↑</a>
       </footer>
     </div>
+
+    <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
+      <button class="dialog-close" id="settings-close" type="button" aria-label="Жабу">×</button>
+      <h2 id="settings-title">Баптаулар</h2>
+
+      <p class="setting-name">Тіл</p>
+      <div class="segmented" data-setting="lang">
+        <button type="button" data-value="kk">Қазақша</button>
+        <button type="button" data-value="ru">Русский</button>
+        <button type="button" data-value="en">English</button>
+      </div>
+
+      <p class="setting-name">Тақырып</p>
+      <div class="segmented" data-setting="theme">
+        <button type="button" data-value="light">☀️ <span>Ашық</span></button>
+        <button type="button" data-value="dark">🌙 <span>Қараңғы</span></button>
+      </div>
+
+      <label class="switch-row"><span>❄️ <span>Қар жаусын</span></span><input type="checkbox" role="switch" id="setting-snow"></label>
+      <label class="switch-row"><span>✨ <span>Анимациялар</span></span><input type="checkbox" role="switch" id="setting-motion"></label>
+
+      <div class="settings-actions">
+        <button class="comment-submit" id="confetti-button" type="button">🎉 Мерекелік салют</button>
+        <button class="comment-admin-action" id="admin-toggle" type="button" aria-haspopup="dialog">🔐 Әкімші панелі</button>
+      </div>
+    </dialog>
 
     <dialog class="member-dialog" id="member-dialog" aria-labelledby="dialog-name">
       <button class="dialog-close" type="button" aria-label="Жабу">×</button>
@@ -241,32 +272,5 @@
       <button class="comment-submit admin-lock" id="admin-lock" type="button" hidden>Әкімші режимін жабу</button>
     </dialog>
     <div class="snowfall" aria-hidden="true"></div>
-    <script>
-      // Заголовок печатается по буквам
-      (() => {
-        const title = document.querySelector("#page-title");
-        const lines = title.innerHTML.split("<br>").map((line) => line.trim());
-        title.setAttribute("aria-label", lines.join(" "));
-        let delay = 1.4; // секунды: начало после заставки
-        title.replaceChildren(...lines.map((line) => {
-          const row = document.createElement("span");
-          row.setAttribute("aria-hidden", "true");
-          row.style.display = "block";
-          line.split(" ").forEach((text, i) => {
-            const word = document.createElement("span");
-            word.className = "word";
-            for (const letter of text) {
-              const char = document.createElement("span");
-              char.className = "char";
-              char.textContent = letter;
-              char.style.animationDelay = `${(delay += 0.08)}s`;
-              word.append(char);
-            }
-            row.append(i ? " " : "", word);
-          });
-          return row;
-        }));
-      })();
-    </script>
   </body>
 </html>
