@@ -404,6 +404,9 @@ h2 {
 .photo-viewer-header .dialog-kicker { margin: 0 0 5px; }
 .photo-viewer-header h2 { font-size: clamp(20px, 3vw, 28px); }
 .photo-viewer-image { display: block; width: 100%; max-height: min(72vh, 760px); border-radius: 6px; background: #eef0e9; object-fit: contain; }
+.photo-viewer-image[hidden], .photo-download[hidden] { display: none; }
+.photo-viewer-status { min-height: 120px; display: grid; place-items: center; color: #78817b; font-size: 12px; }
+.photo-viewer-status[hidden] { display: none; }
 .photo-viewer-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: 16px; }
 .photo-viewer-footer time { color: #78817b; font-size: 11px; }
 .photo-download { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }

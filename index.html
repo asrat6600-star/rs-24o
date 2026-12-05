@@ -9,9 +9,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=photo-viewer-2026">
+    <link rel="stylesheet" href="styles.css?v=photo-original-2026">
     <script src="supabase-config.js" defer></script>
-    <script src="script.js?v=photo-viewer-2026" defer></script>
+    <script src="script.js?v=photo-original-2026" defer></script>
   </head>
   <body>
     <div class="page-shell">
@@ -77,7 +77,7 @@
             <form class="photo-upload-form" id="photo-upload-form">
               <div class="photo-upload-copy">
                 <label for="photo-upload-input">Өз фотоңды ортақ тақтаға қос</label>
-                <p>Тек JPG, PNG немесе WebP. Жүктелген фотоны барлығы көре алады.</p>
+                <p>JPG, PNG немесе WebP · сапасы сақталады · 8 МБ-қа дейін.</p>
               </div>
               <input id="photo-upload-input" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required>
               <button class="comment-submit" id="photo-upload-submit" type="submit">Фото жүктеу <span aria-hidden="true">↗</span></button>
@@ -98,10 +98,11 @@
           </div>
           <button class="dialog-close" id="photo-viewer-close" type="button" aria-label="Жабу">×</button>
         </div>
-        <img class="photo-viewer-image" id="photo-viewer-image" alt="">
+        <p class="photo-viewer-status" id="photo-viewer-status" role="status" aria-live="polite" hidden></p>
+        <img class="photo-viewer-image" id="photo-viewer-image" alt="" hidden>
         <div class="photo-viewer-footer">
           <time id="photo-viewer-date"></time>
-          <a class="comment-submit photo-download" id="photo-download" href="#" download="rs24o-photo.jpg">Фотоны жүктеп алу <span aria-hidden="true">↓</span></a>
+          <a class="comment-submit photo-download" id="photo-download" href="#" download="rs24o-photo.jpg" hidden>Фотоны жүктеп алу <span aria-hidden="true">↓</span></a>
         </div>
       </dialog>
 

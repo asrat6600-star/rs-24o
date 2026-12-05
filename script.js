@@ -57,6 +57,7 @@ const photoLoadMore = document.querySelector("#photo-load-more");
 const photoViewer = document.querySelector("#photo-viewer");
 const photoViewerClose = document.querySelector("#photo-viewer-close");
 const photoViewerTitle = document.querySelector("#photo-viewer-title");
+const photoViewerStatus = document.querySelector("#photo-viewer-status");
 const photoViewerImage = document.querySelector("#photo-viewer-image");
 const photoViewerDate = document.querySelector("#photo-viewer-date");
 const photoDownload = document.querySelector("#photo-download");
@@ -64,6 +65,7 @@ const photoDownload = document.querySelector("#photo-download");
 let activeMember = null;
 let commentsRequestId = 0;
 let photoRequestId = 0;
+let photoViewerRequestId = 0;
 let sharedPhotos = [];
 let sharedPhotosHasMore = false;
 let currentComments = [];
@@ -72,7 +74,9 @@ let editingMemberId = null;
 let selectedAvatarDataUrl = null;
 let avatarSelectionToken = 0;
 const sharedPhotoPageSize = 24;
-const sharedPhotoMaxLength = 180000;
+const sharedPhotoMaxBytes = 8 * 1024 * 1024;
+const sharedPhotoMaxLength = 11200000;
+const sharedPhotoPreviewMaxLength = 180000;
 
 function getSupabaseConfig() {
   const config = window.RS24O_SUPABASE_CONFIG;
@@ -363,13 +367,44 @@ function compressMemberPhoto(file) {
   });
 }
 
-function compressSharedPhoto(file) {
+function compressSharedPhotoPreview(file) {
   return compressPhoto(file, {
-    maxDimension: 1200,
-    maxLength: sharedPhotoMaxLength,
+    maxDimension: 800,
+    maxLength: sharedPhotoPreviewMaxLength,
     qualities: [0.78, 0.64, 0.5, 0.38, 0.28],
-    oversizedMessage: "Фото көлемі әлі үлкен. Басқа фото таңда.",
+    oversizedMessage: "Фотоның алдын ала көрінісін дайындау мүмкін болмады.",
   });
+}
+
+async function readOriginalSharedPhoto(file) {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    throw new Error("Фото JPG, PNG немесе WebP болуы керек.");
+  }
+  if (file.size > sharedPhotoMaxBytes) {
+    throw new Error("Фотоның бастапқы көлемі 8 МБ-тан аспасын.");
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error("Фотоны ашу мүмкін болмады."));
+      image.src = objectUrl;
+    });
+    if (image.naturalWidth * image.naturalHeight > 40000000) {
+      throw new Error("Фотоның өлшемі тым үлкен. Басқа фото таңда.");
+    }
+
+    return await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error("Фото файлын оқу мүмкін болмады."));
+      reader.readAsDataURL(file);
+    });
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
 }
 
 async function updateComment(comment, member) {
@@ -554,7 +589,7 @@ function renderSharedPhotos() {
     preview.type = "button";
     preview.setAttribute("aria-label", "Фотоны толық өлшемде көру");
     const image = document.createElement("img");
-    image.src = photo.image_data_url;
+    image.src = photo.preview_data_url;
     image.alt = "RS 24o ортақ фото тақтасындағы сурет";
     image.loading = "lazy";
     image.decoding = "async";
@@ -599,13 +634,46 @@ function formatPhotoDate(value) {
 function openPhotoViewer(photo) {
   const dateLabel = formatPhotoDate(photo.created_at);
   photoViewerTitle.textContent = dateLabel ? `Ортақ фото · ${dateLabel}` : "Ортақ фото";
-  photoViewerImage.src = photo.image_data_url;
+  photoViewerImage.removeAttribute("src");
+  photoViewerImage.hidden = true;
   photoViewerImage.alt = dateLabel ? `Ортақ фото, ${dateLabel}` : "RS 24o ортақ фотосы";
   photoViewerDate.textContent = dateLabel;
   photoViewerDate.dateTime = photo.created_at || "";
-  photoDownload.href = photo.image_data_url;
-  photoDownload.download = `rs24o-photo-${photo.id}.jpg`;
+  photoViewerStatus.textContent = "Түпнұсқа фото жүктеліп жатыр...";
+  photoViewerStatus.hidden = false;
+  photoDownload.hidden = true;
   photoViewer.showModal();
+  const requestId = ++photoViewerRequestId;
+  void loadOriginalPhoto(photo, requestId);
+}
+
+async function loadOriginalPhoto(photo, requestId) {
+  try {
+    const client = await getSupabaseClient();
+    if (!client) throw new Error("Supabase баптауы табылмады.");
+    const { data, error } = await client
+      .from("shared_photos")
+      .select("image_data_url")
+      .eq("id", photo.id)
+      .single();
+    if (error) throw error;
+    if (requestId !== photoViewerRequestId || !photoViewer.open) return;
+
+    photoViewerImage.src = data.image_data_url;
+    await photoViewerImage.decode();
+    if (requestId !== photoViewerRequestId || !photoViewer.open) return;
+    photoViewerImage.hidden = false;
+    photoViewerStatus.hidden = true;
+    photoDownload.href = data.image_data_url;
+    const extension = data.image_data_url.match(/^data:image\/(jpeg|png|webp);base64,/)?.[1] || "jpeg";
+    photoDownload.download = `rs24o-photo-${photo.id}.${extension === "jpeg" ? "jpg" : extension}`;
+    photoDownload.hidden = false;
+  } catch (error) {
+    console.error("Could not load original shared photo.", error);
+    if (requestId === photoViewerRequestId && photoViewer.open) {
+      photoViewerStatus.textContent = getSupabaseErrorMessage(error);
+    }
+  }
 }
 
 async function loadSharedPhotos(loadMore = false) {
@@ -629,7 +697,7 @@ async function loadSharedPhotos(loadMore = false) {
     if (!client) return false;
     const { data: rows, error } = await client
       .from("shared_photos")
-      .select("id, image_data_url, created_at")
+      .select("id, preview_data_url, created_at")
       .order("created_at", { ascending: false })
       .range(offset, offset + sharedPhotoPageSize - 1);
     if (error) throw error;
@@ -726,8 +794,12 @@ photoViewer.addEventListener("click", (event) => {
   if (event.target === photoViewer) photoViewer.close();
 });
 photoViewer.addEventListener("close", () => {
+  photoViewerRequestId += 1;
   photoViewerImage.removeAttribute("src");
+  photoViewerImage.hidden = true;
+  photoViewerStatus.hidden = true;
   photoDownload.removeAttribute("href");
+  photoDownload.hidden = true;
 });
 
 photoUploadForm.addEventListener("submit", async (event) => {
@@ -736,17 +808,21 @@ photoUploadForm.addEventListener("submit", async (event) => {
   if (!file) return;
 
   photoUploadSubmit.disabled = true;
-  setPhotoStatus("Фото кішірейтіліп, тақтаға жүктеліп жатыр...", "loading");
+  setPhotoStatus("Түпнұсқа фото мен алдын ала көрініс жүктеліп жатыр...", "loading");
   try {
     if (!getSupabaseConfig()) {
       setPhotoStatus("Фотоны сақтау үшін Supabase баптауы қажет.", "error");
       return;
     }
-    const imageDataUrl = await compressSharedPhoto(file);
+    const [imageDataUrl, previewDataUrl] = await Promise.all([
+      readOriginalSharedPhoto(file),
+      compressSharedPhotoPreview(file),
+    ]);
     const client = await getSupabaseClient();
     if (!client) return;
     const { error } = await client.from("shared_photos").insert({
       image_data_url: imageDataUrl,
+      preview_data_url: previewDataUrl,
     });
     if (error) throw error;
     photoUploadInput.value = "";

@@ -89,12 +89,44 @@ create policy "Anyone can add anonymous comments"
 
 create table if not exists public.shared_photos (
   id uuid primary key default gen_random_uuid(),
-  image_data_url text not null check (
-    char_length(image_data_url) <= 180000
-    and image_data_url like 'data:image/jpeg;base64,%'
-  ),
+  image_data_url text not null,
+  preview_data_url text not null,
   created_at timestamptz not null default now()
 );
+
+alter table public.shared_photos
+  add column if not exists preview_data_url text;
+
+update public.shared_photos
+  set preview_data_url = image_data_url
+  where preview_data_url is null;
+
+alter table public.shared_photos
+  alter column preview_data_url set not null;
+
+alter table public.shared_photos
+  drop constraint if exists shared_photos_image_data_url_check;
+
+alter table public.shared_photos
+  add constraint shared_photos_image_data_url_check
+  check (
+    char_length(image_data_url) <= 11200000
+    and (
+      image_data_url like 'data:image/jpeg;base64,%'
+      or image_data_url like 'data:image/png;base64,%'
+      or image_data_url like 'data:image/webp;base64,%'
+    )
+  );
+
+alter table public.shared_photos
+  drop constraint if exists shared_photos_preview_data_url_check;
+
+alter table public.shared_photos
+  add constraint shared_photos_preview_data_url_check
+  check (
+    char_length(preview_data_url) <= 180000
+    and preview_data_url like 'data:image/jpeg;base64,%'
+  );
 
 create index if not exists shared_photos_created_idx
   on public.shared_photos (created_at desc);
@@ -102,7 +134,7 @@ create index if not exists shared_photos_created_idx
 alter table public.shared_photos enable row level security;
 revoke all on table public.shared_photos from public, anon, authenticated;
 grant select on table public.shared_photos to anon, authenticated;
-grant insert (image_data_url) on table public.shared_photos to anon, authenticated;
+grant insert (image_data_url, preview_data_url) on table public.shared_photos to anon, authenticated;
 
 drop policy if exists "Public can read shared photos" on public.shared_photos;
 create policy "Public can read shared photos"
@@ -117,8 +149,14 @@ create policy "Anyone can add shared photos"
   for insert
   to anon, authenticated
   with check (
-    char_length(image_data_url) <= 180000
-    and image_data_url like 'data:image/jpeg;base64,%'
+    char_length(image_data_url) <= 11200000
+    and (
+      image_data_url like 'data:image/jpeg;base64,%'
+      or image_data_url like 'data:image/png;base64,%'
+      or image_data_url like 'data:image/webp;base64,%'
+    )
+    and char_length(preview_data_url) <= 180000
+    and preview_data_url like 'data:image/jpeg;base64,%'
   );
 
 create table if not exists private.admin_credentials (
