@@ -181,6 +181,36 @@ dialog[open] { animation: arrive .3s ease both; }
 @keyframes snow { to { background-position: 0 380px, 0 540px; } }
 @keyframes swing { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
 @keyframes arrive { from { opacity: 0; transform: translateY(14px); } }
+@keyframes curtain-open {
+  to { opacity: 0; visibility: hidden; }
+}
+@keyframes letter-arrive {
+  from { opacity: 0; transform: translateY(.45em) rotateX(-35deg); }
+  to { opacity: 1; transform: translateY(0) rotateX(0); }
+}
+
+.curtain {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(76, 195, 217, .14), transparent 18rem),
+    var(--deep);
+  color: var(--gold);
+  pointer-events: none;
+  animation: curtain-open .65s .55s ease forwards;
+}
+
+.curtain span {
+  font: 700 clamp(24px, 6vw, 42px) var(--display);
+  letter-spacing: -.04em;
+  text-shadow: 0 0 30px rgba(255, 203, 87, .28);
+}
+
+.word { display: inline-block; white-space: nowrap; }
+.char { display: inline-block; opacity: 0; animation: letter-arrive .45s cubic-bezier(.2, .75, .25, 1) both; }
 
 @media (max-width: 800px) {
   .intro { grid-template-columns: 1fr; padding-top: 24px; }
@@ -194,5 +224,6 @@ dialog[open] { animation: arrive .3s ease both; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-  .scroll-reveal { opacity: 1; }
+  .scroll-reveal, .char { opacity: 1; }
+  .curtain { display: none; }
 }
