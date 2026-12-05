@@ -88,8 +88,11 @@ let savedSiteLogoDataUrl = null;
 let selectedSiteLogoDataUrl = null;
 let logoSelectionToken = 0;
 const sharedPhotoPageSize = 24;
-const sharedPhotoMaxBytes = 8 * 1024 * 1024;
-const sharedPhotoMaxLength = 11200000;
+const sharedMediaMaxBytes = 50 * 1024 * 1024;
+const sharedMediaTypes = {
+  "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp",
+};
+const reactionEmojis = ["❤️", "😂", "🔥"];
 const sharedPhotoPreviewMaxLength = 180000;
 const scrollRevealObserver = "IntersectionObserver" in window
   && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -355,12 +358,12 @@ function createMemberId() {
   return `member-${randomPart}`;
 }
 
-async function compressPhoto(file, { maxDimension, maxLength, qualities, oversizedMessage }) {
+async function compressPhoto(file, { maxDimension, maxLength, qualities, oversizedMessage, maxBytes = 8 * 1024 * 1024 }) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
     throw new Error("Фото JPG, PNG немесе WebP болуы керек.");
   }
-  if (file.size > 8 * 1024 * 1024) {
-    throw new Error("Фотоның бастапқы көлемі 8 МБ-тан аспасын.");
+  if (file.size > maxBytes) {
+    throw new Error("Файл көлемі тым үлкен.");
   }
 
   const objectUrl = URL.createObjectURL(file);
@@ -371,7 +374,7 @@ async function compressPhoto(file, { maxDimension, maxLength, qualities, oversiz
       image.onerror = () => reject(new Error("Фотоны ашу мүмкін болмады."));
       image.src = objectUrl;
     });
-    if (image.naturalWidth * image.naturalHeight > 40000000) {
+    if (image.naturalWidth * image.naturalHeight > 110000000) {
       throw new Error("Фотоның өлшемі тым үлкен. Басқа фото таңда.");
     }
 
@@ -455,40 +458,87 @@ async function loadSiteLogo() {
 function compressSharedPhotoPreview(file) {
   return compressPhoto(file, {
     maxDimension: 800,
+    maxBytes: sharedMediaMaxBytes,
     maxLength: sharedPhotoPreviewMaxLength,
     qualities: [0.78, 0.64, 0.5, 0.38, 0.28],
     oversizedMessage: "Фотоның алдын ала көрінісін дайындау мүмкін болмады.",
   });
 }
 
-async function readOriginalSharedPhoto(file) {
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    throw new Error("Фото JPG, PNG немесе WebP болуы керек.");
-  }
-  if (file.size > sharedPhotoMaxBytes) {
-    throw new Error("Фотоның бастапқы көлемі 8 МБ-тан аспасын.");
-  }
+function showStoredMedia(client, photo) {
+  const bucket = client.storage.from("media");
+  const url = bucket.getPublicUrl(photo.media_path).data.publicUrl;
+  photoViewerImage.src = url;
+  photoViewerImage.hidden = false;
+  photoViewerStatus.hidden = true;
+  photoDownload.href = bucket.getPublicUrl(photo.media_path, { download: true }).data.publicUrl;
+  photoDownload.hidden = false;
+}
 
-  const objectUrl = URL.createObjectURL(file);
+function getDeviceId() {
   try {
-    const image = new Image();
-    await new Promise((resolve, reject) => {
-      image.onload = resolve;
-      image.onerror = () => reject(new Error("Фотоны ашу мүмкін болмады."));
-      image.src = objectUrl;
-    });
-    if (image.naturalWidth * image.naturalHeight > 40000000) {
-      throw new Error("Фотоның өлшемі тым үлкен. Басқа фото таңда.");
+    let id = localStorage.getItem("rs24o-device");
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem("rs24o-device", id);
     }
+    return id;
+  } catch {
+    getDeviceId.fallback ||= crypto.randomUUID();
+    return getDeviceId.fallback;
+  }
+}
 
-    return await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => reject(new Error("Фото файлын оқу мүмкін болмады."));
-      reader.readAsDataURL(file);
+function createReactionBar(photoId) {
+  const bar = document.createElement("div");
+  bar.className = "reactions";
+  bar.dataset.photo = photoId;
+  reactionEmojis.forEach((emoji) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.emoji = emoji;
+    button.setAttribute("aria-pressed", "false");
+    const count = document.createElement("span");
+    button.append(`${emoji} `, count);
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        const client = await getSupabaseClient();
+        const { error } = await client.rpc("toggle_reaction", {
+          p_photo: photoId, p_emoji: emoji, p_device: getDeviceId(),
+        });
+        if (error) throw error;
+        await loadReactions();
+      } catch (error) {
+        console.error("Could not react.", error);
+        setPhotoStatus("Реакция жіберілмеді.", "error");
+      } finally {
+        button.disabled = false;
+      }
     });
-  } finally {
-    URL.revokeObjectURL(objectUrl);
+    bar.append(button);
+  });
+  return bar;
+}
+
+async function loadReactions() {
+  if (sharedPhotos.length === 0) return;
+  try {
+    const client = await getSupabaseClient();
+    if (!client) return;
+    const { data, error } = await client.rpc("get_reactions", {
+      p_photos: sharedPhotos.map((photo) => photo.id), p_device: getDeviceId(),
+    });
+    if (error) throw error;
+    photoGrid.querySelectorAll(".reactions").forEach((bar) => {
+      bar.querySelectorAll("button").forEach((button) => {
+        const row = data.find((item) => item.target === bar.dataset.photo && item.symbol === button.dataset.emoji);
+        button.querySelector("span").textContent = row ? String(row.total) : "";
+        button.setAttribute("aria-pressed", String(Boolean(row?.mine)));
+      });
+    });
+  } catch (error) {
+    console.error("Could not load reactions.", error);
   }
 }
 
@@ -695,7 +745,7 @@ function renderSharedPhotos() {
       date.textContent = "";
     }
     caption.append(label, date);
-    card.append(preview, caption);
+    card.append(preview, caption, createReactionBar(photo.id));
 
     if (adminPassword) {
       const deleteButton = document.createElement("button");
@@ -709,6 +759,7 @@ function renderSharedPhotos() {
     photoGrid.append(card);
   });
   photoLoadMore.hidden = !sharedPhotosHasMore;
+  void loadReactions();
 }
 
 function formatPhotoDate(value) {
@@ -725,7 +776,7 @@ function openPhotoViewer(photo) {
   photoViewerImage.alt = dateLabel ? `Ортақ фото, ${dateLabel}` : "RS 24o ортақ фотосы";
   photoViewerDate.textContent = dateLabel;
   photoViewerDate.dateTime = photo.created_at || "";
-  photoViewerStatus.textContent = "Түпнұсқа фото жүктеліп жатыр...";
+  photoViewerStatus.textContent = "Жүктеліп жатыр...";
   photoViewerStatus.hidden = false;
   photoDownload.hidden = true;
   photoViewer.showModal();
@@ -737,6 +788,10 @@ async function loadOriginalPhoto(photo, requestId) {
   try {
     const client = await getSupabaseClient();
     if (!client) throw new Error("Supabase баптауы табылмады.");
+    if (photo.media_path) {
+      showStoredMedia(client, photo);
+      return;
+    }
     const { data, error } = await client
       .from("shared_photos")
       .select("image_data_url")
@@ -783,7 +838,7 @@ async function loadSharedPhotos(loadMore = false) {
     if (!client) return false;
     const { data: rows, error } = await client
       .from("shared_photos")
-      .select("id, preview_data_url, created_at")
+      .select("id, preview_data_url, created_at, media_path, media_kind")
       .order("created_at", { ascending: false })
       .range(offset, offset + sharedPhotoPageSize - 1);
     if (error) throw error;
@@ -897,30 +952,35 @@ photoUploadForm.addEventListener("submit", async (event) => {
   if (!file) return;
 
   photoUploadSubmit.disabled = true;
-  setPhotoStatus("Түпнұсқа фото мен алдын ала көрініс жүктеліп жатыр...", "loading");
+  setPhotoStatus("Файл жүктеліп жатыр...", "loading");
   try {
     if (!getSupabaseConfig()) {
       setPhotoStatus("Фотоны сақтау үшін Supabase баптауы қажет.", "error");
       return;
     }
-    const [imageDataUrl, previewDataUrl] = await Promise.all([
-      readOriginalSharedPhoto(file),
-      compressSharedPhotoPreview(file),
-    ]);
+    const extension = sharedMediaTypes[file.type];
+    if (!extension) throw new Error("Тек JPG, PNG немесе WebP жүктеуге болады.");
+    if (file.size > sharedMediaMaxBytes) throw new Error("Файл 50 МБ-тан аспасын.");
+    const preview = await compressSharedPhotoPreview(file);
+    if (preview.length > sharedPhotoPreviewMaxLength) throw new Error("Алдын ала көрініс тым үлкен.");
     const client = await getSupabaseClient();
     if (!client) return;
+    const path = `${crypto.randomUUID()}.${extension}`;
+    const stored = await client.storage.from("media").upload(path, file, { contentType: file.type });
+    if (stored.error) throw stored.error;
     const { error } = await client.from("shared_photos").insert({
-      image_data_url: imageDataUrl,
-      preview_data_url: previewDataUrl,
+      preview_data_url: preview,
+      media_path: path,
+      media_kind: "image",
     });
     if (error) throw error;
     photoUploadInput.value = "";
     const loaded = await loadSharedPhotos();
-    if (loaded) setPhotoStatus("Фото ортақ тақтаға қосылды.", "loaded");
+    if (loaded) setPhotoStatus("Файл ортақ тақтаға қосылды.", "loaded");
   } catch (error) {
-    console.error("Could not upload shared photo.", error);
+    console.error("Could not upload shared media.", error);
     setPhotoStatus(
-      error instanceof Error ? error.message : getPhotoErrorMessage(error),
+      error instanceof Error && !error.statusCode ? error.message : getPhotoErrorMessage(error),
       "error",
     );
   } finally {

@@ -299,3 +299,9 @@ dialog[open]::backdrop { animation: fade .35s ease both; }
 .no-motion .curtain { display: none; }
 .no-motion .char, .no-motion .scroll-reveal { opacity: 1; transform: none; }
 .confetti { position: fixed; top: -20px; z-index: 60; width: 9px; height: 14px; border-radius: 2px; pointer-events: none; }
+
+/* ---- реакции ---- */
+.reactions { display: flex; gap: 4px; padding-top: 8px; }
+.reactions button { flex: 1; min-height: 34px; padding: 2px 4px; border: 1px solid #eadcf0; border-radius: 99px; background: #fff; color: #3d2352; cursor: pointer; transition: transform .2s cubic-bezier(.3,1.8,.5,1); }
+.reactions button:hover { transform: scale(1.08); }
+.reactions button[aria-pressed="true"] { border-color: #cf2f6c; background: #ffe3ee; font-weight: 700; }
