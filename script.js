@@ -42,6 +42,9 @@ const adminLogoFallback = document.querySelector("#admin-logo-fallback");
 const adminLogoReset = document.querySelector("#admin-logo-reset");
 const adminLogoSave = document.querySelector("#admin-logo-save");
 const brandMarks = document.querySelectorAll(".brand-mark");
+const artCore = document.querySelector("#site-art-core");
+const artLogoFallback = document.querySelector("#site-art-logo-fallback");
+const artLogoPhoto = document.querySelector("#site-art-logo-photo");
 const adminLock = document.querySelector("#admin-lock");
 const adminPanel = document.querySelector("#admin-panel");
 const adminMemberSelect = document.querySelector("#admin-member-select");
@@ -412,6 +415,11 @@ function renderSiteLogo(dataUrl) {
     image.alt = "";
     mark.append(image);
   });
+  artCore.classList.toggle("has-logo", Boolean(dataUrl));
+  artLogoFallback.hidden = Boolean(dataUrl);
+  artLogoPhoto.hidden = !dataUrl;
+  if (dataUrl) artLogoPhoto.src = dataUrl;
+  else artLogoPhoto.removeAttribute("src");
 }
 
 function setAdminLogoPreview(dataUrl) {

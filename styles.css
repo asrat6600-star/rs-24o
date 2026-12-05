@@ -228,6 +228,10 @@ h1 span { color: var(--gold); font-family: var(--serif); font-weight: 400; font-
 
 .art-core span { font-family: Manrope, sans-serif; font-size: 50px; font-weight: 700; letter-spacing: -5px; }
 .art-core small { margin-top: -6px; font-size: 10px; letter-spacing: 2px; }
+.art-core.has-logo { background: radial-gradient(circle at 35% 28%, #fff8df, #d7e8d2 82%); }
+.art-core-photo { width: 112px; height: 112px; border: 3px solid rgba(255, 255, 255, .9); border-radius: 50%; object-fit: cover; box-shadow: 0 6px 18px rgba(8, 34, 25, .22); }
+.art-core-photo[hidden] { display: none; }
+.art-core.has-logo small { position: absolute; bottom: 15px; z-index: 1; margin: 0; padding: 3px 7px; border-radius: 999px; background: rgba(14, 52, 42, .82); color: #fffdf6; font-size: 8px; letter-spacing: 1.5px; line-height: 1.2; }
 .art-star, .art-sparkle { position: absolute; color: var(--gold); }
 .star-one { top: 48px; left: 37px; font-size: 23px; }
 .star-two { right: 30px; bottom: 58px; font-size: 16px; }
