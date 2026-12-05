@@ -92,7 +92,10 @@ const sharedMediaMaxBytes = 50 * 1024 * 1024;
 const sharedMediaTypes = {
   "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp",
 };
-const reactionEmojis = ["❤️", "😂", "🔥"];
+const reactionEmojis = ["❤️", "😂", "🔥"]; // әрқашан көрінетіндер
+const allReactionEmojis = [
+  "❤️", "😂", "🔥", "😍", "🥰", "😎", "🤩", "🥳", "😮", "😢", "🤣", "😊", "👍", "👏", "🙌", "🤝", "💯", "✨", "🎉", "🎄", "⛄", "🎁", "🌟", "🫶",
+];
 const sharedPhotoPreviewMaxLength = 180000;
 const scrollRevealObserver = "IntersectionObserver" in window
   && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -489,35 +492,70 @@ function getDeviceId() {
   }
 }
 
+async function toggleReaction(photoId, emoji, button) {
+  button.disabled = true;
+  try {
+    const client = await getSupabaseClient();
+    const { error } = await client.rpc("toggle_reaction", {
+      p_photo: photoId, p_emoji: emoji, p_device: getDeviceId(),
+    });
+    if (error) throw error;
+    await loadReactions();
+  } catch (error) {
+    console.error("Could not react.", error);
+    setPhotoStatus("Реакция жіберілмеді.", "error");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+// Реакциялар тізімі: негізгі үшеуі және басылғандары
+function renderReactions(list, photoId, rows) {
+  const used = rows.map((row) => row.symbol);
+  const shown = allReactionEmojis.filter((emoji) => reactionEmojis.includes(emoji) || used.includes(emoji));
+  list.replaceChildren(...shown.map((emoji) => {
+    const row = rows.find((item) => item.symbol === emoji);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("aria-pressed", String(Boolean(row?.mine)));
+    button.textContent = row ? `${emoji} ${row.total}` : emoji;
+    button.addEventListener("click", () => void toggleReaction(photoId, emoji, button));
+    return button;
+  }));
+}
+
 function createReactionBar(photoId) {
   const bar = document.createElement("div");
   bar.className = "reactions";
   bar.dataset.photo = photoId;
-  reactionEmojis.forEach((emoji) => {
+  const list = document.createElement("div");
+  list.className = "reaction-list";
+  const more = document.createElement("button");
+  more.type = "button";
+  more.className = "reaction-more";
+  more.textContent = "➕";
+  more.setAttribute("aria-label", "Басқа реакция");
+  more.setAttribute("aria-expanded", "false");
+  const picker = document.createElement("div");
+  picker.className = "reaction-picker";
+  picker.hidden = true;
+  const setOpen = (open) => {
+    picker.hidden = !open;
+    more.setAttribute("aria-expanded", String(open));
+  };
+  allReactionEmojis.forEach((emoji) => {
     const button = document.createElement("button");
     button.type = "button";
-    button.dataset.emoji = emoji;
-    button.setAttribute("aria-pressed", "false");
-    const count = document.createElement("span");
-    button.append(`${emoji} `, count);
-    button.addEventListener("click", async () => {
-      button.disabled = true;
-      try {
-        const client = await getSupabaseClient();
-        const { error } = await client.rpc("toggle_reaction", {
-          p_photo: photoId, p_emoji: emoji, p_device: getDeviceId(),
-        });
-        if (error) throw error;
-        await loadReactions();
-      } catch (error) {
-        console.error("Could not react.", error);
-        setPhotoStatus("Реакция жіберілмеді.", "error");
-      } finally {
-        button.disabled = false;
-      }
+    button.textContent = emoji;
+    button.addEventListener("click", () => {
+      setOpen(false);
+      void toggleReaction(photoId, emoji, button);
     });
-    bar.append(button);
+    picker.append(button);
   });
+  more.addEventListener("click", () => setOpen(picker.hidden));
+  renderReactions(list, photoId, []);
+  bar.append(list, more, picker);
   return bar;
 }
 
@@ -531,11 +569,8 @@ async function loadReactions() {
     });
     if (error) throw error;
     photoGrid.querySelectorAll(".reactions").forEach((bar) => {
-      bar.querySelectorAll("button").forEach((button) => {
-        const row = data.find((item) => item.target === bar.dataset.photo && item.symbol === button.dataset.emoji);
-        button.querySelector("span").textContent = row ? String(row.total) : "";
-        button.setAttribute("aria-pressed", String(Boolean(row?.mine)));
-      });
+      const rows = data.filter((item) => item.target === bar.dataset.photo);
+      renderReactions(bar.querySelector(".reaction-list"), bar.dataset.photo, rows);
     });
   } catch (error) {
     console.error("Could not load reactions.", error);
