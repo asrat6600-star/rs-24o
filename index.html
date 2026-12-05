@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=shared-art-logo-v1">
+    <link rel="stylesheet" href="styles.css?v=profile-dialog-v1">
     <script src="supabase-config.js" defer></script>
     <script src="script.js?v=shared-art-logo-v1" defer></script>
   </head>
@@ -140,18 +140,32 @@
 
     <dialog class="member-dialog" id="member-dialog" aria-labelledby="dialog-name">
       <button class="dialog-close" type="button" aria-label="Жабу">×</button>
-      <div class="dialog-avatar" id="dialog-avatar" aria-hidden="true">
-        <span id="dialog-avatar-initial"></span>
-        <img id="dialog-avatar-photo" alt="" hidden>
+      <div class="profile-header">
+        <div class="dialog-avatar" id="dialog-avatar" aria-hidden="true">
+          <span id="dialog-avatar-initial"></span>
+          <img id="dialog-avatar-photo" alt="" hidden>
+        </div>
+        <div class="profile-heading">
+          <p class="dialog-kicker">RS 24o · ТОП МҮШЕСІ</p>
+          <h2 id="dialog-name"></h2>
+          <p class="dialog-role" id="dialog-role"></p>
+        </div>
       </div>
-      <p class="dialog-kicker">RS 24o · ТОП МҮШЕСІ</p>
-      <h2 id="dialog-name"></h2>
-      <p class="dialog-role" id="dialog-role"></p>
       <div class="dialog-divider"></div>
-      <p class="dialog-label">ӨЗІ ТУРАЛЫ</p>
-      <p class="dialog-bio" id="dialog-bio"></p>
-      <p class="dialog-label interests-label">ҚЫЗЫҒУШЫЛЫҚТАРЫ</p>
-      <div class="interest-list" id="dialog-interests"></div>
+      <section class="profile-section" aria-labelledby="profile-bio-title">
+        <div class="profile-section-heading">
+          <span aria-hidden="true">✦</span>
+          <p class="dialog-label" id="profile-bio-title">ӨЗІ ТУРАЛЫ</p>
+        </div>
+        <p class="dialog-bio" id="dialog-bio"></p>
+      </section>
+      <section class="profile-section interests-section" aria-labelledby="profile-interests-title">
+        <div class="profile-section-heading">
+          <span aria-hidden="true">✧</span>
+          <p class="dialog-label" id="profile-interests-title">ҚЫЗЫҒУШЫЛЫҚТАРЫ</p>
+        </div>
+        <div class="interest-list" id="dialog-interests"></div>
+      </section>
       <section class="comments-section" aria-labelledby="comments-title">
         <div class="comments-heading">
           <h3 id="comments-title">Пікірлер</h3>
