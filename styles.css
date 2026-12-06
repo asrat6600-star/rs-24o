@@ -307,5 +307,5 @@ dialog[open]::backdrop { animation: fade .35s ease both; }
 .reactions button { min-width: 42px; min-height: 34px; padding: 2px 8px; border: 1px solid #eadcf0; border-radius: 99px; background: #fff; color: #3d2352; cursor: pointer; transition: transform .2s cubic-bezier(.3,1.8,.5,1); }
 .reactions button:hover { transform: scale(1.1); }
 .reactions button[aria-pressed="true"] { border-color: #cf2f6c; background: #ffe3ee; font-weight: 700; }
-.reaction-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 2px; width: 100%; padding: 6px; border-radius: 14px; background: #f7eefb; animation: rise .25s ease; }
-.reaction-picker button { min-width: 0; padding: 0; border: 0; background: none; font-size: 20px; }
+.emoji-dialog { width: min(390px, calc(100% - 16px)); padding: 60px 10px 10px; overflow: hidden; }
+.emoji-dialog emoji-picker { width: 100%; height: min(420px, calc(90dvh - 90px)); --background: var(--panel); --border-size: 0; --num-columns: 8; --indicator-color: var(--accent); --input-border-radius: 99px; --input-padding: .5rem .9rem; }

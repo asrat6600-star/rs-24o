@@ -93,9 +93,6 @@ const sharedMediaTypes = {
   "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp",
 };
 const reactionEmojis = ["❤️", "😂", "🔥"]; // әрқашан көрінетіндер
-const allReactionEmojis = [
-  "❤️", "😂", "🔥", "😍", "🥰", "😎", "🤩", "🥳", "😮", "😢", "🤣", "😊", "👍", "👏", "🙌", "🤝", "💯", "✨", "🎉", "🎄", "⛄", "🎁", "🌟", "🫶",
-];
 const sharedPhotoPreviewMaxLength = 180000;
 const scrollRevealObserver = "IntersectionObserver" in window
   && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -492,6 +489,43 @@ function getDeviceId() {
   }
 }
 
+// Барлық эмодзи: кітапхана тек ➕ басылғанда жүктеледі
+const emojiLibrary = "https://cdn.jsdelivr.net/npm/emoji-picker-element@1.29.1";
+const emojiData = "https://cdn.jsdelivr.net/npm/emoji-picker-element-data@1.9.0";
+let emojiTarget = null;
+
+async function openEmojiPicker(photoId, opener) {
+  const dialogElement = document.querySelector("#emoji-dialog");
+  const holder = document.querySelector("#emoji-holder");
+  emojiTarget = { photoId, opener };
+  opener.disabled = true;
+  try {
+    const { Picker } = await import(`${emojiLibrary}/index.js`);
+    const russian = document.documentElement.lang !== "en";
+    const options = { locale: russian ? "ru" : "en", dataSource: `${emojiData}/${russian ? "ru" : "en"}/cldr/data.json` };
+    if (russian) options.i18n = (await import(`${emojiLibrary}/i18n/ru_RU.js`)).default;
+    const picker = new Picker(options);
+    picker.className = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+    picker.addEventListener("emoji-click", (event) => {
+      const emoji = event.detail.unicode;
+      dialogElement.close();
+      if (emoji) void toggleReaction(emojiTarget.photoId, emoji, emojiTarget.opener);
+    });
+    holder.replaceChildren(picker);
+    dialogElement.showModal();
+  } catch (error) {
+    console.error("Could not open the emoji picker.", error);
+    setPhotoStatus("Эмодзи тізімі ашылмады.", "error");
+  } finally {
+    opener.disabled = false;
+  }
+}
+
+document.querySelector("#emoji-close").addEventListener("click", () => document.querySelector("#emoji-dialog").close());
+document.querySelector("#emoji-dialog").addEventListener("click", (event) => {
+  if (event.target === event.currentTarget) event.currentTarget.close();
+});
+
 async function toggleReaction(photoId, emoji, button) {
   button.disabled = true;
   try {
@@ -503,7 +537,7 @@ async function toggleReaction(photoId, emoji, button) {
     await loadReactions();
   } catch (error) {
     console.error("Could not react.", error);
-    setPhotoStatus("Реакция жіберілмеді.", "error");
+    setPhotoStatus(error.code === "54000" ? "Бір фотоға ең көбі 10 реакция қоюға болады." : "Реакция жіберілмеді.", "error");
   } finally {
     button.disabled = false;
   }
@@ -511,8 +545,8 @@ async function toggleReaction(photoId, emoji, button) {
 
 // Реакциялар тізімі: негізгі үшеуі және басылғандары
 function renderReactions(list, photoId, rows) {
-  const used = rows.map((row) => row.symbol);
-  const shown = allReactionEmojis.filter((emoji) => reactionEmojis.includes(emoji) || used.includes(emoji));
+  const others = rows.map((row) => row.symbol).filter((emoji) => !reactionEmojis.includes(emoji)).sort();
+  const shown = [...reactionEmojis, ...others];
   list.replaceChildren(...shown.map((emoji) => {
     const row = rows.find((item) => item.symbol === emoji);
     const button = document.createElement("button");
@@ -535,27 +569,10 @@ function createReactionBar(photoId) {
   more.className = "reaction-more";
   more.textContent = "➕";
   more.setAttribute("aria-label", "Басқа реакция");
-  more.setAttribute("aria-expanded", "false");
-  const picker = document.createElement("div");
-  picker.className = "reaction-picker";
-  picker.hidden = true;
-  const setOpen = (open) => {
-    picker.hidden = !open;
-    more.setAttribute("aria-expanded", String(open));
-  };
-  allReactionEmojis.forEach((emoji) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = emoji;
-    button.addEventListener("click", () => {
-      setOpen(false);
-      void toggleReaction(photoId, emoji, button);
-    });
-    picker.append(button);
-  });
-  more.addEventListener("click", () => setOpen(picker.hidden));
+  more.setAttribute("aria-haspopup", "dialog");
+  more.addEventListener("click", () => void openEmojiPicker(photoId, more));
   renderReactions(list, photoId, []);
-  bar.append(list, more, picker);
+  bar.append(list, more);
   return bar;
 }
 

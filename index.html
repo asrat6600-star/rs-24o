@@ -12,10 +12,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=reactions-v3">
+    <link rel="stylesheet" href="styles.css?v=emoji-v4">
     <script src="supabase-config.js" defer></script>
-    <script src="script.js?v=reactions-v3" defer></script>
-    <script src="ui.js?v=reactions-v3" defer></script>
+    <script src="script.js?v=emoji-v4" defer></script>
+    <script src="ui.js?v=emoji-v4" defer></script>
   </head>
   <body>
     <div class="curtain" aria-hidden="true"><span>RS 24o ✨</span></div>
@@ -163,6 +163,11 @@
         <button class="comment-submit" id="confetti-button" type="button">🎉 Мерекелік салют</button>
         <button class="comment-admin-action" id="admin-toggle" type="button" aria-haspopup="dialog">🔐 Әкімші панелі</button>
       </div>
+    </dialog>
+
+    <dialog class="emoji-dialog" id="emoji-dialog" aria-label="Басқа реакция">
+      <button class="dialog-close" id="emoji-close" type="button" aria-label="Жабу">×</button>
+      <div id="emoji-holder"></div>
     </dialog>
 
     <dialog class="member-dialog" id="member-dialog" aria-labelledby="dialog-name">
