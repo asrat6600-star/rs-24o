@@ -26,6 +26,8 @@
     "Аноним": ["Анонимные", "Anonymous"],
     "пікірлер": ["комментарии", "comments"],
     "естелік тақтасы": ["доска воспоминаний", "memory board"],
+    "Куратор": ["Куратор", "Curator"],
+    "RS 24o · КУРАТОР": ["RS 24o · КУРАТОР", "RS 24o · CURATOR"],
     "Біздің куратор": ["Наш куратор", "Our curator"],
     "Топ мүшелері": ["Участники", "Members"],
     "Әр есімді басып, жақынырақ": ["Нажмите на имя, чтобы", "Tap a name to get"],
@@ -138,7 +140,7 @@
   };
 
   // То, что написали люди, не переводится
-  const userContent = ".comment-text, .member-name, #dialog-name, .dialog-bio, .interest-chip, textarea, script, #page-title, #countdown, option:not([value=''])";
+  const userContent = ".comment-text, .curator-name, .member-name, #dialog-name, .dialog-bio, .interest-chip, textarea, script, #page-title, #countdown, option:not([value=''])";
   const originals = new WeakMap();
   function translateNode(node) {
     if (node.parentElement?.closest(userContent)) return;

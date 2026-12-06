@@ -12,10 +12,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=countdown-v6">
+    <link rel="stylesheet" href="styles.css?v=curator-v7">
     <script src="supabase-config.js" defer></script>
-    <script src="script.js?v=countdown-v6" defer></script>
-    <script src="ui.js?v=countdown-v6" defer></script>
+    <script src="script.js?v=curator-v7" defer></script>
+    <script src="ui.js?v=curator-v7" defer></script>
   </head>
   <body>
     <div class="curtain" aria-hidden="true"><span>RS 24o ✨</span></div>
@@ -86,13 +86,14 @@
             <p class="section-note">Әр есімді басып, жақынырақ<br>танысып көріңіз.</p>
           </div>
           <div class="member-grid" id="member-grid" aria-live="polite"></div>
-          <aside class="curator" aria-labelledby="curator-title">
-            <div class="curator-avatar" aria-hidden="true">Ф</div>
-            <div>
-              <p class="curator-role" id="curator-title">Біздің куратор</p>
-              <p class="curator-name">Куанышбаева Фариза</p>
-            </div>
-          </aside>
+          <button class="curator" id="curator-card" type="button" aria-haspopup="dialog">
+            <span class="curator-avatar" aria-hidden="true"><span class="curator-initial">Ф</span><img class="curator-photo" alt="" hidden></span>
+            <span class="curator-text">
+              <span class="curator-role">Біздің куратор</span>
+              <span class="curator-name">Куанышбаева Фариза</span>
+              <span class="curator-more">Профильді көру</span>
+            </span>
+          </button>
           <div class="bottom-note"><span class="bottom-line"></span><span>RS 24o · 2027</span><span class="bottom-line"></span></div>
         </section>
 

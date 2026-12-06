@@ -11,6 +11,10 @@ const defaultMembers = [
   { id: "alfiya", name: "Альфия", role: "Топ мүшесі", bio: "Бұл профильді Альфияның қысқаша таныстыруымен толықтырыңыз.", interests: ["Қызығушылығыңызды қосыңыз"] },
 ];
 let members = defaultMembers.map((member) => ({ ...member, avatarDataUrl: null }));
+const defaultCurator = { id: "curator", name: "Куанышбаева Фариза", role: "Куратор", bio: "", interests: [], avatarDataUrl: null };
+let curator = { ...defaultCurator };
+const findMember = (id) => (id === curator.id ? curator : members.find((member) => member.id === id));
+const curatorCard = document.querySelector("#curator-card");
 
 const memberGrid = document.querySelector("#member-grid");
 const groupMemberCount = document.querySelector("#group-member-count");
@@ -201,7 +205,26 @@ function mapMemberRow(row) {
   };
 }
 
+function renderCurator() {
+  curatorCard.querySelector(".curator-name").textContent = curator.name;
+  curatorCard.querySelector(".curator-initial").textContent = curator.name.charAt(0);
+  const photo = curatorCard.querySelector(".curator-photo");
+  photo.hidden = !curator.avatarDataUrl;
+  if (curator.avatarDataUrl) photo.src = curator.avatarDataUrl;
+  else photo.removeAttribute("src");
+}
+
+curatorCard.addEventListener("click", () => {
+  activeMember = curator;
+  renderMemberDetails(curator, 0);
+  dialog.showModal();
+  void loadComments(curator);
+});
+
 function renderMemberDetails(member, index) {
+  const isCurator = member.id === "curator";
+  dialog.classList.toggle("is-curator", isCurator);
+  dialog.querySelector(".profile-heading .dialog-kicker").textContent = isCurator ? "RS 24o · КУРАТОР" : "RS 24o · ТОП МҮШЕСІ";
   dialogAvatar.className = `dialog-avatar tone-${index % 5}`;
   dialogAvatarInitial.textContent = member.name.charAt(0);
   dialogAvatarPhoto.hidden = !member.avatarDataUrl;
@@ -283,16 +306,19 @@ async function loadMembers(reportErrors = false) {
       .order("created_at", { ascending: true });
     if (error) throw error;
 
-    members = rows.map(mapMemberRow);
+    const mapped = rows.map(mapMemberRow);
+    curator = mapped.find((member) => member.id === "curator") || { ...defaultCurator };
+    members = mapped.filter((member) => member.id !== "curator");
     renderMemberCards();
+    renderCurator();
     if (activeMember) {
-      const updatedMember = members.find((member) => member.id === activeMember.id);
+      const updatedMember = findMember(activeMember.id);
       if (!updatedMember) {
         activeMember = null;
         if (dialog.open) dialog.close();
       } else {
         activeMember = updatedMember;
-        renderMemberDetails(updatedMember, members.indexOf(updatedMember));
+        renderMemberDetails(updatedMember, Math.max(0, members.indexOf(updatedMember)));
       }
     }
     return true;
@@ -309,7 +335,7 @@ function populateAdminMemberSelect(selectedId = "") {
   placeholder.value = "";
   placeholder.textContent = "Адамды таңда...";
   adminMemberSelect.append(placeholder);
-  members.forEach((member) => {
+  [...members, curator].forEach((member) => {
     const option = document.createElement("option");
     option.value = member.id;
     option.textContent = member.name;
@@ -346,7 +372,7 @@ function fillAdminMemberForm(member) {
   adminMemberRole.value = member.role;
   adminMemberBio.value = member.bio;
   adminMemberInterests.value = member.interests.join(", ");
-  adminMemberDelete.hidden = false;
+  adminMemberDelete.hidden = member.id === "curator";
   adminMemberSave.textContent = "Өзгерісті сақтау";
   setAdminPhotoPreview(member.avatarDataUrl);
 }
@@ -946,6 +972,7 @@ async function deleteSharedPhoto(photo, button) {
 document.querySelectorAll(".group-highlights, .section-heading, .bottom-note, .photo-wall-board")
   .forEach(revealOnScroll);
 renderMemberCards();
+renderCurator();
 void loadSiteLogo();
 void loadMembers();
 void loadSharedPhotos();
@@ -1046,7 +1073,7 @@ dialog.addEventListener("click", (event) => {
 });
 
 adminMemberSelect.addEventListener("change", () => {
-  const member = members.find((item) => item.id === adminMemberSelect.value);
+  const member = findMember(adminMemberSelect.value);
   if (member) fillAdminMemberForm(member);
   else resetAdminMemberForm();
 });
@@ -1127,7 +1154,7 @@ adminMemberForm.addEventListener("submit", async (event) => {
 
     if (!await loadMembers(true)) return;
     populateAdminMemberSelect(targetId);
-    const savedMember = members.find((member) => member.id === targetId);
+    const savedMember = findMember(targetId);
     if (savedMember) fillAdminMemberForm(savedMember);
     setAdminStatus(editingId ? "Адам мәліметі жаңартылды." : "Жаңа адам қосылды.", "loaded");
   } catch (error) {
