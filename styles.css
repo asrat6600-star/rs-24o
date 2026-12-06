@@ -309,3 +309,10 @@ dialog[open]::backdrop { animation: fade .35s ease both; }
 .reactions button[aria-pressed="true"] { border-color: #cf2f6c; background: #ffe3ee; font-weight: 700; }
 .emoji-dialog { width: min(390px, calc(100% - 16px)); padding: 60px 10px 10px; overflow: hidden; }
 .emoji-dialog emoji-picker { width: 100%; height: min(420px, calc(90dvh - 90px)); --background: var(--panel); --border-size: 0; --num-columns: 8; --indicator-color: var(--accent); --input-border-radius: 99px; --input-padding: .5rem .9rem; }
+
+/* ---- куратор ---- */
+.curator { display: flex; align-items: center; gap: 16px; width: fit-content; max-width: 100%; margin: 36px auto 0; padding: 16px 28px 16px 18px; border: 2px dashed var(--accent); border-radius: 99px; background: var(--panel); box-shadow: 0 12px 30px rgba(120, 60, 130, .14); }
+.curator-avatar { display: grid; flex: 0 0 64px; place-items: center; height: 64px; border: 4px solid var(--sun); border-radius: 50%; background: radial-gradient(circle at 32% 28%, #ff9aa9, var(--accent)); color: #fff; font: 700 26px var(--display); }
+.curator-role { margin: 0; color: var(--accent); font-size: 14px; font-weight: 700; }
+.curator-name { margin: 2px 0 0; font: 700 clamp(18px, 4.6vw, 24px)/1.25 var(--display); overflow-wrap: anywhere; }
+@media (max-width: 520px) { .curator { border-radius: 28px; padding-right: 18px; } }
