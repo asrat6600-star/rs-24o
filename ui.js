@@ -183,14 +183,27 @@
       return row;
     }));
   }
+  const countdown = document.querySelector("#countdown");
+  countdown.setAttribute("role", "timer");
   function showCountdown() {
+    const left = new Date(new Date().getFullYear() + 1, 0, 1) - new Date();
+    const lang = settings.lang;
     const now = new Date();
-    const days = Math.round((new Date(2027, 0, 1) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
-    const text = days > 0
-      ? { kk: `🎄 Жаңа жылға дейін ${days} күн`, ru: `🎄 До Нового года дней: ${days}`, en: `🎄 Days until New Year: ${days}` }
-      : { kk: "🎄 Жаңа жылың құтты болсын!", ru: "🎄 С Новым годом!", en: "🎄 Happy New Year!" };
-    document.querySelector("#countdown").textContent = text[settings.lang] || text.kk;
+    // 1 қаңтарда ғана құттықтау, қалған уақытта нақты санақ
+    if (now.getMonth() === 0 && now.getDate() <= 3) {
+      countdown.textContent = { kk: "🎄 Жаңа жылың құтты болсын!", ru: "🎄 С Новым годом!", en: "🎄 Happy New Year!" }[lang];
+      return;
+    }
+    const total = Math.max(0, Math.floor(left / 1000));
+    const d = Math.floor(total / 86400);
+    const h = String(Math.floor((total % 86400) / 3600)).padStart(2, "0");
+    const m = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
+    const s = String(total % 60).padStart(2, "0");
+    const units = { kk: ["күн", "сағ", "мин", "сек"], ru: ["дн", "ч", "мин", "с"], en: ["d", "h", "m", "s"] }[lang];
+    const head = { kk: "Жаңа жылға дейін", ru: "До Нового года", en: "Until New Year" }[lang];
+    countdown.textContent = `🎄 ${head}: ${d} ${units[0]} ${h} ${units[1]} ${m} ${units[2]} ${s} ${units[3]}`;
   }
+  setInterval(showCountdown, 1000);
 
   // Красивый выбор файла
   const native = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");

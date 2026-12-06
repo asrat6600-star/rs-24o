@@ -275,7 +275,7 @@ dialog[open]::backdrop { animation: fade .35s ease both; }
 .switch-row input { appearance: none; flex: 0 0 48px; width: 48px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 99px; background: radial-gradient(circle 11px at 14px 14px, #fff 98%, transparent) #a79bb0; cursor: pointer; }
 .switch-row input:checked { background: radial-gradient(circle 11px at 34px 14px, #fff 98%, transparent) var(--accent); }
 .settings-actions { display: grid; gap: 10px; margin-top: 18px; }
-.countdown { margin: 18px 0 0; color: var(--accent); font-weight: 700; }
+.countdown { display: inline-block; margin: 18px 0 0; padding: 8px 16px; border-radius: 99px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* ---- выбор файла ---- */
 .file-picker { position: relative; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: 100%; cursor: pointer; }
